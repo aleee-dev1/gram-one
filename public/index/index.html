@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en" style="height:100%;">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png">
+    <title>Gram One</title>
+    <meta name="color-scheme" content="dark light">
+
+    <script>
+        // Resolve theme before first paint: saved preference, else system.
+        (() => {
+            const saved = localStorage.getItem("theme");
+            const dark = saved ? saved === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
+            document.documentElement.dataset.theme = dark ? "dark" : "light";
+        })();
+    </script>
+
+    <link href="/css/icons.css" rel="stylesheet">
+    <link href="/index/index.css" rel="stylesheet">
+
+    <script src="/vendor/js/highlight.min.js"></script>
+    <script src="/vendor/js/marked.min.js"></script>
+    <script src="/vendor/js/purify.min.js"></script>
+    <link href="/vendor/css/github-dark.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- Left Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <!-- Header -->
+            <div id="sidebar-header" class="sidebar-section">
+                <div class="sidebar-brand sidebar-hide">
+                    <div class="avatar avatar-md">
+                        <span class="icon icon-logo" aria-hidden="true"></span>
+                    </div>
+                    <span class="sidebar-brand-name">Gram One</span>
+                </div>
+                <div class="sidebar-header-actions">
+                    <button id="search-btn" class="icon-btn sidebar-hide" title="Search messages" aria-label="Search messages">
+                        <span class="icon icon-search" aria-hidden="true"></span>
+                    </button>
+                    <button id="sidebar-toggle" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+                        <span class="icon icon-panel-left" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabs: Chats / Projects -->
+            <div class="sidebar-section sidebar-tabs-section">
+                <div class="sidebar-tabs" role="tablist" aria-label="Sidebar tabs">
+                    <button id="tab-chats" class="sidebar-tab active" role="tab" aria-selected="true" aria-controls="panel-chats" data-panel="chats">
+                        <span class="icon icon-message-square sidebar-tab-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Chats</span>
+                    </button>
+                    <button id="tab-projects" class="sidebar-tab" role="tab" aria-selected="false" aria-controls="panel-projects" data-panel="projects">
+                        <span class="icon icon-folder sidebar-tab-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Projects</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conversations Section (Chats Panel) -->
+            <div class="sidebar-section sidebar-conv-section" id="panel-chats" role="tabpanel" aria-labelledby="tab-chats">
+                <button id="new-chat-btn" class="sidebar-item sidebar-new-chat sidebar-center" title="New conversation" aria-label="New conversation">
+                    <span class="icon icon-plus sidebar-item-icon" aria-hidden="true"></span>
+                    <span class="sidebar-hide">New Chat</span>
+                </button>
+            </div>
+
+            <!-- Projects Section (Projects Panel) -->
+            <div class="sidebar-section sidebar-conv-section hidden" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects">
+                <button id="new-project-btn" class="sidebar-item sidebar-new-chat sidebar-center" title="New project" aria-label="New project">
+                    <span class="icon icon-plus sidebar-item-icon" aria-hidden="true"></span>
+                    <span class="sidebar-hide">New Project</span>
+                </button>
+            </div>
+
+            <!-- Conversation List (Chats tab) -->
+            <div id="conv-list" class="conv-list">
+            </div>
+
+            <!-- Projects List (Projects tab) -->
+            <div id="projects-list" class="projects-list hidden">
+            </div>
+
+            <!-- Bottom: Settings items (Profiles, Providers, Web, Embeddings) + theme -->
+            <div class="sidebar-section sidebar-bottom">
+                <div class="settings-nav">
+                    <button class="sidebar-item settings-nav-item" data-settings-tab="profiles" title="Profiles">
+                        <span class="icon icon-users sidebar-item-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Profiles</span>
+                    </button>
+                    <button class="sidebar-item settings-nav-item" data-settings-tab="providers" title="Providers">
+                        <span class="icon icon-bot sidebar-item-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Providers</span>
+                    </button>
+                    <button class="sidebar-item settings-nav-item" data-settings-tab="web" title="Web">
+                        <span class="icon icon-globe-alt sidebar-item-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Web</span>
+                    </button>
+                    <button class="sidebar-item settings-nav-item" data-settings-tab="embeddings" title="Embeddings">
+                        <span class="icon icon-network sidebar-item-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Embeddings</span>
+                    </button>
+                    <button class="sidebar-item settings-nav-item" data-settings-tab="usage" title="Usage">
+                        <span class="icon icon-chart sidebar-item-icon" aria-hidden="true"></span>
+                        <span class="sidebar-hide">Usage</span>
+                    </button>
+                </div>
+                <button id="theme-toggle" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">
+                    <span class="icon icon-sun icon-sun" style="display:none;" aria-hidden="true"></span>
+                    <span class="icon icon-moon icon-moon" aria-hidden="true"></span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile sidebar backdrop -->
+        <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+        <!-- Floating menu button lives outside the chat area so it stays
+             visible on mobile while the settings view is shown. -->
+        <button id="mobile-menu-btn" class="mobile-menu-btn icon-btn" title="Open menu" aria-label="Open menu">
+            <span class="icon icon-panel-left" aria-hidden="true"></span>
+        </button>
+
+        <!-- Chat Area -->
+        <main id="chat-area">
+
+            <!-- Chat Tab Bar (for projects) -->
+            <div id="chat-tab-bar" class="chat-tab-bar hidden" role="tablist" aria-label="Project chats">
+                <button id="project-settings-btn" class="chat-tab-folder" aria-label="Edit project" title="Edit project">
+                    <span class="icon icon-folder chat-tab-icon" aria-hidden="true"></span>
+                </button>
+                <div class="chat-tabs" id="chat-tabs"></div>
+                <button id="new-chat-tab-btn" class="chat-tab-new" aria-label="New chat in project" title="New chat">
+                    <span class="icon icon-plus chat-tab-icon" aria-hidden="true"></span>
+                </button>
+            </div>
+
+            <!-- Chat Header -->
+            <div id="chat-header" class="header hidden">
+                <h1 id="chat-title" class="chat-title">New Conversation</h1>
+                <div class="chat-header-actions">
+                    <span id="token-display" class="hidden"></span>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state">
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <span class="icon icon-clock" aria-hidden="true"></span>
+                    </div>
+                    <h2 id="greeting-text" class="greeting-text">Good afternoon</h2>
+                    <p class="greeting-sub">Start a new conversation or select one from the sidebar.</p>
+                    <div id="profile-dropdown-container">
+                        <button id="profile-dropdown-btn" class="btn-secondary" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="icon icon-users" aria-hidden="true"></span>
+                            <span id="profile-dropdown-label">Select profile</span>
+                            <span class="icon icon-chevron-down" aria-hidden="true"></span>
+                        </button>
+                        <div id="profile-dropdown-menu" class="dropdown hidden" role="listbox" aria-label="Profiles">
+                            <div id="profile-list">
+                                <div class="dropdown-loading">Loading profiles...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages -->
+            <div id="messages" class="scroll-area hidden" aria-live="polite" aria-busy="false"></div>
+
+            <!-- Composer -->
+            <div id="composer" class="composer">
+                <div class="composer-inner">
+                    <!-- Input box -->
+                    <div id="composer-field" class="composer-field">
+                        <textarea id="user-input"
+                            class="composer-textarea"
+                            placeholder="How can I help you?"
+                            rows="1"
+                            aria-label="Message input"></textarea>
+                        <div class="composer-actions">
+                            <button id="models-btn" class="btn-secondary composer-models-btn" aria-haspopup="dialog">
+                                <span class="icon icon-layers" aria-hidden="true"></span>
+                                <span id="models-btn-label">Models</span>
+                            </button>
+                            <button id="mcp-btn" class="btn-secondary composer-models-btn" aria-haspopup="dialog">
+                                <span class="icon icon-mcp" aria-hidden="true"></span>
+                                <span>MCP</span>
+                            </button>
+                            <button id="send-btn" class="btn-primary" aria-label="Send message">
+                                <span class="icon icon-send send-icon" aria-hidden="true"></span>
+                                <span class="icon icon-square stop-icon" style="display:none;" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Settings views (single page; no reload) -->
+        <section id="settings-area" class="settings-content hidden" aria-label="Settings">
+            <header id="settings-header" class="header settings-header">
+                <h1 id="settings-title" class="chat-title">Profiles</h1>
+            </header>
+            <div id="settings-panels">
+            <!-- PROFILES VIEW -->
+            <div id="view-profiles" class="view-panel">
+                <div class="settings-section">
+                    <div class="settings-view-header">
+                        <button id="new-profile-btn" class="btn-secondary" aria-label="New Profile">
+                            <span class="icon icon-plus" aria-hidden="true"></span>
+                            <span>New Profile</span>
+                        </button>
+                    </div>
+                    <p class="settings-view-desc">Reusable system prompts that shape how the assistant behaves.</p>
+
+                    <div class="profiles-grid">
+                        <div id="settings-profile-list" class="settings-list">
+                        </div>
+                    </div>
+
+                    <!-- Profile Editor (inline) -->
+                    <div id="editor-area" class="hidden panel settings-editor">
+                        <div class="settings-editor-header">
+                            <h2 id="editor-title" class="settings-editor-title">New Profile</h2>
+                            <button id="close-editor-btn" class="icon-btn" aria-label="Close editor">
+                                <span class="icon icon-x" aria-hidden="true"></span>
+                            </button>
+                        </div>
+
+                        <div class="settings-form-fields">
+                            <div>
+                                <label for="profile-name" class="label">Profile Name</label>
+                                <input type="text" id="profile-name" placeholder="e.g. Code Assistant" class="field" />
+                            </div>
+
+                            <div>
+                                <label for="profile-prompt" class="label">System Prompt</label>
+                                <textarea id="profile-prompt" placeholder="You are a helpful assistant..." class="field profile-prompt-textarea"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="settings-editor-footer">
+                            <button id="cancel-profile-btn" class="btn-secondary">Cancel</button>
+                            <button id="save-profile-btn" class="btn-primary">Save Profile</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROVIDERS VIEW -->
+            <div id="view-providers" class="hidden view-panel">
+                <div class="settings-section">
+                    <div class="settings-view-header">
+                        <button id="add-provider-btn" class="btn-primary">
+                            <span class="icon icon-plus" aria-hidden="true"></span>
+                            <span>Add Provider</span>
+                        </button>
+                    </div>
+                    <p class="settings-view-desc">OpenAI-compatible APIs the assistant can use. API keys stay in your environment.</p>
+
+                    <!-- Status messages -->
+                    <div id="status-container" class="settings-status-container"></div>
+
+                    <!-- Provider List -->
+                    <div id="provider-list" class="settings-list">
+                        <!-- Providers injected here -->
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="provider-empty-state" class="hidden panel settings-empty-state">
+                        <span class="icon icon-monitor" aria-hidden="true"></span>
+                        <p class="settings-empty-heading">No providers configured</p>
+                        <p class="settings-empty-sub">Click "Add Provider" to configure your first OpenAI-compatible API provider</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WEB VIEW -->
+            <div id="view-web" class="hidden view-panel">
+                <div class="settings-section">
+                    <div id="web-status" class="hidden panel settings-config-status"></div>
+                    <p class="settings-view-desc">Search and scraping providers, plus the global rate limit.</p>
+
+                    <form id="webForm" class="settings-form">
+
+                        <!-- Web search API key env vars -->
+                        <div class="settings-group">
+                            <div class="settings-group-title">Web Search Keys</div>
+                            <p class="settings-field-desc">
+                                Search tries Tavily first, then Exa, then You.com. Only the environment variable
+                                <em>names</em> are saved here — the API keys themselves stay on the server and are
+                                read when a search runs. Leave the defaults unless your keys use different names.
+                            </p>
+
+                            <div class="settings-field">
+                                <label for="tavilyKeyEnv" class="label">Tavily API Key Env Var</label>
+                                <input type="text" id="tavilyKeyEnv" name="tavilyKeyEnv" class="field field-mono" placeholder="TAVILY_API_KEY" pattern="[A-Za-z_][A-Za-z0-9_]*" title="Environment variable name (letters, digits and underscores)" autocomplete="off" spellcheck="false">
+                                <p class="settings-field-desc">Used for search and page scraping (Tavily Extract).</p>
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="exaKeyEnv" class="label">Exa API Key Env Var</label>
+                                <input type="text" id="exaKeyEnv" name="exaKeyEnv" class="field field-mono" placeholder="EXA_API_KEY" pattern="[A-Za-z_][A-Za-z0-9_]*" title="Environment variable name (letters, digits and underscores)" autocomplete="off" spellcheck="false">
+                                <p class="settings-field-desc">Fallback search provider when Tavily fails or has no key.</p>
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="youKeyEnv" class="label">You.com API Key Env Var</label>
+                                <input type="text" id="youKeyEnv" name="youKeyEnv" class="field field-mono" placeholder="YOU_API_KEY" pattern="[A-Za-z_][A-Za-z0-9_]*" title="Environment variable name (letters, digits and underscores)" autocomplete="off" spellcheck="false">
+                                <p class="settings-field-desc">Last fallback search provider.</p>
+                            </div>
+                        </div>
+
+                        <hr class="settings-divider">
+
+                        <!-- Rate Limit -->
+                        <div class="settings-group">
+                            <div class="settings-group-title">Rate Limit</div>
+                            <p class="settings-field-desc">Messages exceeding this limit will be queued instead of returning an error.</p>
+
+                            <div class="settings-field">
+                                <label for="rateLimit" class="label">Rate Limit (messages/min)</label>
+                                <input type="number" id="rateLimit" name="rateLimit" class="field" placeholder="0 (No limit)" min="0">
+                            </div>
+                        </div>
+
+                        <div class="settings-form-submit">
+                            <button type="submit" id="save-web-btn" class="btn-primary">Save Web Settings</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- EMBEDDINGS VIEW -->
+            <div id="view-embeddings" class="hidden view-panel">
+                <div class="settings-section">
+                    <p class="settings-view-desc">Powers conversation memory (RAG) and MCP tool selection. Changing the model requires a re-index.</p>
+                    <!-- Model changed banner -->
+                    <div id="emb-changed-banner" class="hidden emb-changed-banner animate-fade-in" role="alert">
+                        <div id="emb-changed-warning" class="warning-box">
+                            <span class="icon icon-warning status-box-icon" aria-hidden="true"></span>
+                            <div class="emb-banner-body">
+                                <div class="emb-banner-heading">Embedding model changed</div>
+                                <p class="emb-banner-text">Stored data was indexed with <span id="emb-indexed-model" class="mono-inline"></span> and is invalid for semantic search with the current model. Re-index everything with the new model, or switch the model back to <span id="emb-indexed-model-2" class="mono-inline"></span>.</p>
+                                <p id="emb-reindex-details" class="emb-banner-details"></p>
+                            </div>
+                            <button id="emb-reindex-btn" class="btn-primary emb-reindex-action">
+                                <span class="icon icon-rotate-cw" aria-hidden="true"></span>
+                                <span>Re-index</span>
+                            </button>
+                        </div>
+
+                        <div id="emb-changed-success" class="hidden success-box emb-banner-success" role="status">
+                            <span class="icon icon-check status-box-icon" aria-hidden="true"></span>
+                            <div id="emb-changed-success-text"></div>
+                        </div>
+
+                        <div id="emb-reindex-progress" class="hidden panel emb-progress-panel">
+                            <div class="emb-progress-row">
+                                <span id="emb-reindex-progress-label" class="emb-progress-label">Indexing...</span>
+                                <span id="emb-reindex-progress-count" class="emb-progress-count">0 / 0</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="emb-reindex-progress-fill" class="progress-fill" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div id="emb-reindex-error" class="hidden error-box emb-banner-error" role="alert"></div>
+                    </div>
+
+                    <!-- Current status -->
+                    <div id="embeddings-status" class="panel emb-status-panel"></div>
+
+                    <!-- Mode tabs -->
+                    <div class="emb-mode-tabs" role="tablist" aria-label="Embedding mode">
+                        <button id="emb-mode-selfhost" class="btn-primary" role="tab">Self Host</button>
+                        <button id="emb-mode-external" class="btn-secondary" role="tab">External</button>
+                    </div>
+
+                    <!-- SELF HOST -->
+                    <div id="emb-selfhost-panel" class="panel settings-panel-body">
+                        <div class="settings-group">
+                            <div class="settings-group-title">Self-Hosted Embeddings (llama.cpp)</div>
+                            <p class="settings-field-desc">Runs <code>llama-server --embeddings --pooling mean</code> locally with an embedding GGUF model (e.g. <code>nomic-embed-text-v1.5.Q4_K_M.gguf</code>). Nothing leaves your machine.</p>
+
+                            <div class="settings-field">
+                                <label for="emb-llama-command" class="label">llama-server command</label>
+                                <input type="text" id="emb-llama-command" class="field field-mono" placeholder="llama-server or /usr/local/bin/llama-server">
+                                <p class="settings-field-desc">Path to the <code>llama-server</code> binary (llama.cpp must be installed)</p>
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="emb-model-path" class="label">Embedding model path</label>
+                                <input type="text" id="emb-model-path" class="field field-mono" placeholder="/path/to/nomic-embed-text-v1.5.Q4_K_M.gguf">
+                                <p class="settings-field-desc">Path to the .gguf embedding model file on this machine</p>
+                            </div>
+                        </div>
+
+                        <div id="emb-selfhost-result"></div>
+
+                        <div class="settings-panel-footer">
+                            <button id="emb-selfhost-run" class="btn-primary">
+                                <span class="icon icon-play" aria-hidden="true"></span>
+                                <span>Run &amp; Check</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- EXTERNAL -->
+                    <div id="emb-external-panel" class="hidden panel settings-panel-body">
+                        <div class="settings-group">
+                            <div class="settings-group-title">External Embeddings</div>
+                            <p class="settings-field-desc">Uses an embedding model from one of your configured OpenAI-compatible providers (requires <code>/v1/embeddings</code> support, e.g. <code>mistral-embed</code>).</p>
+
+                            <div class="settings-field">
+                                <label for="emb-provider" class="label">Provider</label>
+                                <div class="select-wrapper">
+                                    <select id="emb-provider" class="select">
+                                        <option value="">Select a provider...</option>
+                                    </select>
+                                    <span class="icon icon-chevron-down select-arrow" aria-hidden="true"></span>
+                                </div>
+                            </div>
+
+                            <div class="settings-field">
+                                <div class="emb-model-header">
+                                    <label for="emb-model" class="label">Embedding model</label>
+                                    <label class="emb-filter-label" title="Show only models with 'embed' in their name">
+                                        <input type="checkbox" id="emb-models-only" checked>
+                                        <span>Embedding models only</span>
+                                    </label>
+                                </div>
+                                <div class="select-wrapper">
+                                    <select id="emb-model" class="select" disabled>
+                                        <option value="">Select a provider first</option>
+                                    </select>
+                                    <span class="icon icon-chevron-down select-arrow" aria-hidden="true"></span>
+                                </div>
+                                <p class="settings-field-desc" id="emb-model-hint">Models are fetched from the provider's API. Embedding-capable models are listed first.</p>
+                            </div>
+                        </div>
+
+                        <div id="emb-external-result"></div>
+
+                        <div class="settings-panel-footer">
+                            <button id="emb-external-run" class="btn-primary" disabled>
+                                <span class="icon icon-check" aria-hidden="true"></span>
+                                <span>Test &amp; Save</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- USAGE VIEW -->
+            <div id="view-usage" class="hidden view-panel">
+                <div class="settings-section usage-section">
+                    <div class="usage-toolbar panel">
+                        <label class="usage-master" title="Pause or resume all usage logging">
+                            <span class="toggle">
+                                <input type="checkbox" id="usage-master-toggle">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-thumb"></span>
+                            </span>
+                            <span class="usage-master-text">
+                                <span class="usage-master-label">Usage logging</span>
+                                <span class="usage-master-hint" id="usage-master-hint">Recording is active</span>
+                            </span>
+                        </label>
+                        <div class="usage-toolbar-right">
+                            <label class="usage-range-label" for="usage-range">Range</label>
+                            <select id="usage-range" class="field field-sm">
+                                <option value="all">All time</option>
+                                <option value="daily">Daily · last 7 days</option>
+                                <option value="weekly">Weekly · last 12 weeks</option>
+                                <option value="monthly">Monthly · last 12 months</option>
+                                <option value="custom">Custom range</option>
+                            </select>
+                            <div id="usage-custom-range" class="usage-custom-range hidden">
+                                <input type="date" id="usage-from" class="field field-sm" aria-label="From date">
+                                <span class="usage-range-dash">→</span>
+                                <input type="date" id="usage-to" class="field field-sm" aria-label="To date">
+                                <button id="usage-custom-apply" class="btn-secondary">Apply</button>
+                            </div>
+                            <button id="usage-refresh" class="btn-secondary btn-icon-sm" title="Refresh now" aria-label="Refresh now">
+                                <span class="icon icon-refresh" aria-hidden="true"></span>
+                            </button>
+                            <button id="usage-clear" class="btn-danger btn-icon-sm" title="Clear usage data" aria-label="Clear usage data">
+                                <span class="icon icon-trash" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="usage-live-bar" class="usage-live-bar"></div>
+                    <div id="usage-grid" class="usage-grid">
+                        <p class="settings-view-desc">Loading usage…</p>
+                    </div>
+                    <p class="usage-footnote">Usage logs counts only — never prompts, message text, URLs or file paths. Toggles stop new data; they never delete history.</p>
+                </div>
+            </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- Delete Modal -->
+    <div id="delete-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="delete-modal-title" class="modal-title">Delete Conversation</h3>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary">Are you sure you want to delete this conversation? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-delete" class="btn-secondary">Cancel</button>
+                <button id="confirm-delete" class="btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Search Modal -->
+    <div id="search-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Search messages">
+        <div class="modal search-modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Search Messages</h3>
+                <button id="search-close" class="icon-btn" aria-label="Close search">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input id="search-input" type="text" class="field" placeholder="Keyword or semantic search…" autocomplete="off" aria-label="Search messages">
+                <div id="search-results" class="search-results-list">
+                    <div class="search-empty">Type to search across all conversations.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Models Drawer -->
+    <div id="models-drawer" class="drawer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="models-drawer-title">
+        <div class="drawer">
+            <div class="drawer-header">
+                <h3 id="models-drawer-title" class="drawer-title">Models</h3>
+                <button id="models-close" class="icon-btn" aria-label="Close models">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="drawer-body">
+                <div class="models-multi-row">
+                    <div class="models-multi-text">
+                        <div class="models-multi-label">Use multiple models</div>
+                        <div class="models-multi-desc">If one model rate limits, the next one is used automatically.</div>
+                    </div>
+                    <label class="toggle" title="Use multiple models">
+                        <input type="checkbox" id="models-multi-toggle">
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </div>
+                <div id="models-list" class="models-list">
+                    <div class="models-empty">Loading models...</div>
+                </div>
+            </div>
+            <div class="drawer-footer">
+                <button id="models-cancel" class="btn-secondary">Cancel</button>
+                <button id="models-save" class="btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MCP Drawer -->
+    <div id="mcp-drawer" class="drawer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mcp-drawer-title">
+        <div class="drawer">
+            <div class="drawer-header">
+                <h3 id="mcp-drawer-title" class="drawer-title">MCP Servers</h3>
+                <div class="mcp-drawer-actions">
+                    <button id="toggle-add-mcp-btn" class="btn-secondary">
+                        <span class="icon icon-plus" aria-hidden="true"></span>
+                        <span>Add Extended Server</span>
+                    </button>
+                    <button id="mcp-close" class="icon-btn" aria-label="Close MCP servers">
+                        <span class="icon icon-x" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+            <div class="drawer-body">
+                <p class="text-secondary-block">Select which MCP servers should be enabled for new conversations or manage extended custom servers (STDIO / URL).</p>
+
+                <!-- ADD MCP SERVER FORM -->
+                <div id="add-mcp-form-card" class="hidden panel settings-add-card animate-fade-in">
+                    <div class="settings-editor-header">
+                        <h2 class="settings-editor-title">Add Extended MCP Server</h2>
+                        <button id="close-add-mcp-btn" class="icon-btn" aria-label="Close form">
+                            <span class="icon icon-x" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <form id="add-mcp-form" class="settings-form-fields">
+                        <div>
+                            <label for="mcp-name-input" class="label">Server Name</label>
+                            <input type="text" id="mcp-name-input" required class="field" placeholder="e.g. Playwright MCP or Custom SSE">
+                        </div>
+
+                        <div>
+                            <label for="mcp-type-select" class="label">Server Transport Type</label>
+                            <div class="select-wrapper">
+                                <select id="mcp-type-select" class="select">
+                                    <option value="stdio">STDIO (Run command / file path)</option>
+                                    <option value="url">URL (HTTP / Server-Sent Events)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- STDIO FIELDS -->
+                        <div id="mcp-stdio-group" class="settings-form-fields">
+                            <div>
+                                <label for="mcp-command-input" class="label">Command</label>
+                                <input type="text" id="mcp-command-input" class="field field-mono" placeholder="e.g. node, npx, python">
+                            </div>
+                            <div>
+                                <label for="mcp-args-input" class="label">Arguments (optional)</label>
+                                <input type="text" id="mcp-args-input" class="field field-mono" placeholder="e.g. @playwright/mcp@latest or path/to/script.js">
+                            </div>
+                        </div>
+
+                        <!-- URL FIELDS -->
+                        <div id="mcp-url-group" class="hidden settings-form-fields">
+                            <div>
+                                <label for="mcp-url-input" class="label">Server URL</label>
+                                <input type="url" id="mcp-url-input" class="field" placeholder="e.g. http://localhost:3000/sse">
+                            </div>
+                            <div>
+                                <label for="mcp-auth-env-input" class="label">Auth Token Env Variable (optional)</label>
+                                <input type="text" id="mcp-auth-env-input" class="field field-mono" placeholder="e.g. MY_MCP_AUTH_TOKEN" autocomplete="off">
+                                <p class="text-secondary-block">Name of the environment variable holding the server's bearer token — not the token itself. Leave empty to connect without authentication.</p>
+                            </div>
+                        </div>
+
+                        <div id="mcp-form-error" class="hidden mcp-form-error"></div>
+
+                        <div class="settings-editor-footer">
+                            <button type="button" id="cancel-add-mcp-btn" class="btn-secondary">Cancel</button>
+                            <button type="submit" id="save-add-mcp-btn" class="btn-primary">
+                                <span class="icon icon-plus" aria-hidden="true"></span>
+                                Connect &amp; Save
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- FILTER TAGS -->
+                <div id="mcp-filter-row" class="mcp-filter-row">
+                    <button type="button" class="mcp-filter-chip active" data-filter="all">All</button>
+                    <button type="button" class="mcp-filter-chip" data-filter="native">Native</button>
+                    <button type="button" class="mcp-filter-chip" data-filter="extended">Extended</button>
+                </div>
+
+                <!-- MCP Servers List -->
+                <div id="mcp-list" class="mcp-list">
+                    <div class="panel list-empty">Loading MCP servers...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Project Modal -->
+    <div id="new-project-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="new-project-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="new-project-modal-title" class="modal-title">New Project</h3>
+                <button id="new-project-modal-close" class="icon-btn" aria-label="Close">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary">Enter a name and path for your new project.</p>
+                <div class="form-field">
+                    <label for="project-name-input" class="label">Project Name</label>
+                    <input type="text" id="project-name-input" class="field" placeholder="My Project" required aria-label="Project name">
+                </div>
+                <div class="form-field">
+                    <label for="project-path-input" class="label">Project Path</label>
+                    <div class="input-with-btn">
+                        <input type="text" id="project-path-input" class="field field-mono" placeholder="/path/to/your/project" autocomplete="off" aria-label="Project directory path">
+                        <button id="project-path-browse" class="btn-secondary" type="button" aria-label="Browse for directory">
+                            <span class="icon icon-folder" aria-hidden="true"></span>
+                            <span class="sidebar-hide">Browse</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="new-project-cancel" class="btn-secondary">Cancel</button>
+                <button id="new-project-create" class="btn-primary" disabled>
+                    <span class="icon icon-plus" aria-hidden="true"></span>
+                    Create Project
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Project Modal (folder icon in the project tab bar) -->
+    <div id="edit-project-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="edit-project-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="edit-project-modal-title" class="modal-title">Edit Project</h3>
+                <button id="edit-project-modal-close" class="icon-btn" aria-label="Close">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-field">
+                    <label for="project-edit-name-input" class="label">Project Name</label>
+                    <input type="text" id="project-edit-name-input" class="field" placeholder="My Project" required aria-label="Project name">
+                </div>
+                <div class="form-field">
+                    <label for="project-edit-path-input" class="label">Project Path</label>
+                    <div class="input-with-btn">
+                        <input type="text" id="project-edit-path-input" class="field field-mono" placeholder="/path/to/your/project" autocomplete="off" aria-label="Project directory path">
+                        <button id="project-edit-path-browse" class="btn-secondary" type="button" aria-label="Browse for directory">
+                            <span class="icon icon-folder" aria-hidden="true"></span>
+                            <span class="sidebar-hide">Browse</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-field">
+                    <label for="project-edit-instructions-input" class="label">Custom Instructions</label>
+                    <textarea id="project-edit-instructions-input" class="field" rows="5" placeholder="Optional instructions the AI follows in this project's chats…" aria-label="Custom instructions"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="project-edit-cancel" class="btn-secondary">Cancel</button>
+                <button id="project-edit-save" class="btn-primary" disabled>Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Folder Picker Modal (New Project → Browse) -->
+    <div id="dir-picker-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dir-picker-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="dir-picker-title" class="modal-title">Choose Folder</h3>
+                <button id="dir-picker-close" class="icon-btn" aria-label="Close">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="dir-picker-path" class="dir-picker-path"></div>
+                <div id="dir-picker-list" class="dir-picker-list">
+                    <div class="dir-picker-empty">Loading…</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="dir-picker-up" class="btn-secondary">Up One Level</button>
+                <button id="dir-picker-cancel" class="btn-secondary">Cancel</button>
+                <button id="dir-picker-select" class="btn-primary">Select This Folder</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Provider Modal -->
+    <div id="provider-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title" class="modal-title">Add Provider</h3>
+                <button id="close-modal-btn" class="icon-btn" aria-label="Close modal">
+                    <span class="icon icon-x" aria-hidden="true"></span>
+                </button>
+            </div>
+            <form id="provider-form">
+                <input type="hidden" id="provider-id" name="provider-id">
+                <div class="modal-body">
+                    <!-- Provider Name -->
+                    <div class="form-field">
+                        <label for="provider-name" class="label">Provider Name</label>
+                        <input type="text" id="provider-name" name="name" required class="field" placeholder="e.g. Mistral, OpenAI, Custom">
+                    </div>
+
+                    <!-- Base URL + API Key Environment Variable (same row) -->
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label for="provider-base-url" class="label">Base URL</label>
+                            <input type="url" id="provider-base-url" name="baseUrl" required class="field" placeholder="https://api.mistral.ai">
+                            <p class="settings-field-desc">OpenAI-compatible API base URL</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="provider-api-key-env" class="label">API Key Env Var</label>
+                            <input type="text" id="provider-api-key-env" name="apiKeyEnv" required class="field" placeholder="MISTRAL_API_KEY">
+                            <p class="settings-field-desc">Environment variable holding the API key on the server</p>
+                        </div>
+                    </div>
+
+                    <!-- Available Models -->
+                    <div class="form-field">
+                        <div class="provider-models-header">
+                            <label class="label">Available Models</label>
+                            <button type="button" id="fetch-models-btn" class="btn-secondary fetch-btn" aria-label="Load models from provider">
+                                <span class="icon icon-refresh" id="fetch-refresh-icon" aria-hidden="true"></span>
+                                <span id="fetch-btn-text">Load Models</span>
+                                <span class="icon icon-spinner spinner hidden" id="fetch-spinner" aria-hidden="true"></span>
+                            </button>
+                        </div>
+
+                        <div id="models-error" class="error-box hidden" role="alert"></div>
+                        <div id="models-success" class="success-box hidden" role="status"></div>
+
+                        <div id="models-loading" class="hidden">
+                            <span class="icon icon-spinner spinner" aria-hidden="true"></span>
+                            <span class="models-loading-text">Loading models...</span>
+                        </div>
+
+                        <!-- Selectable model tags injected here -->
+                        <div id="settings-provider-models" class="hidden"></div>
+
+                        <div id="no-models" class="hidden no-models-placeholder">
+                            <p>No models loaded yet. Click "Load Models" to fetch the available models.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="cancel-modal-btn" class="btn-secondary">Cancel</button>
+                    <button type="submit" id="save-modal-btn" class="btn-primary save-btn" disabled>
+                        <span class="icon icon-check" aria-hidden="true"></span>
+                        <span id="save-btn-text">Save Provider</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="settings-delete-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-delete-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="settings-delete-modal-title" class="modal-title">Delete Provider</h3>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary-block">Are you sure you want to delete this provider? This will also remove all associated models. This action cannot be undone.</p>
+                <p id="delete-provider-name" class="delete-provider-name"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-delete-btn" class="btn-secondary">Cancel</button>
+                <button id="confirm-delete-btn" class="btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Clear usage data confirmation -->
+    <div id="usage-clear-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="usage-clear-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="usage-clear-title" class="modal-title">Clear usage data</h3>
+            </div>
+            <div class="modal-body">
+                <p class="text-secondary">This permanently deletes all recorded usage — token counts, tool calls, storage samples and the full uptime session history. Logging restarts with a fresh session.</p>
+            </div>
+            <div class="modal-footer">
+                <button id="usage-clear-cancel" class="btn-secondary">Cancel</button>
+                <button id="usage-clear-confirm" class="btn-danger">Clear everything</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/index/script.js"></script>
+</body>
+
+</html>

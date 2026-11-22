@@ -1,0 +1,281 @@
+/* File-backed icons. Inline SVGs were moved to /assets/icons and are
+   rendered as CSS masks so they inherit `currentColor` like before. */
+.icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    vertical-align: middle;
+    background-color: currentColor;
+}
+/* Dynamic status icons: the class is chosen at runtime in embeddings.js and
+   providers.js (check / warning / x-circle). */
+.icon-x-circle {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/x-circle.svg) center / contain no-repeat;
+    mask: url(/assets/icons/x-circle.svg) center / contain no-repeat;
+}
+.icon-mcp {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/mcp.svg) center / contain no-repeat;
+    mask: url(/assets/icons/mcp.svg) center / contain no-repeat;
+}
+.icon-user {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/user.svg) center / contain no-repeat;
+    mask: url(/assets/icons/user.svg) center / contain no-repeat;
+}
+.icon-globe {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/globe.svg) center / contain no-repeat;
+    mask: url(/assets/icons/globe.svg) center / contain no-repeat;
+}
+.icon-folder {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/folder.svg) center / contain no-repeat;
+    mask: url(/assets/icons/folder.svg) center / contain no-repeat;
+}
+.icon-trash {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/trash.svg) center / contain no-repeat;
+    mask: url(/assets/icons/trash.svg) center / contain no-repeat;
+}
+.icon-panel-left {
+    width: 20px;
+    height: 20px;
+    -webkit-mask: url(/assets/icons/panel-left.svg) center / contain no-repeat;
+    mask: url(/assets/icons/panel-left.svg) center / contain no-repeat;
+}
+.icon-monitor {
+    width: 48px;
+    height: 48px;
+    -webkit-mask: url(/assets/icons/monitor.svg) center / contain no-repeat;
+    mask: url(/assets/icons/monitor.svg) center / contain no-repeat;
+}
+.icon-chart {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/chart.svg) center / contain no-repeat;
+    mask: url(/assets/icons/chart.svg) center / contain no-repeat;
+}
+/* (dynamic status classes defined above) */
+.icon-check-bold {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/check-bold.svg) center / contain no-repeat;
+    mask: url(/assets/icons/check-bold.svg) center / contain no-repeat;
+}
+.icon-play {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/play.svg) center / contain no-repeat;
+    mask: url(/assets/icons/play.svg) center / contain no-repeat;
+}
+.icon-network {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/network.svg) center / contain no-repeat;
+    mask: url(/assets/icons/network.svg) center / contain no-repeat;
+}
+.icon-spinner-dashed {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/spinner-dashed.svg) center / contain no-repeat;
+    mask: url(/assets/icons/spinner-dashed.svg) center / contain no-repeat;
+}
+.icon-rotate-cw {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/rotate-cw.svg) center / contain no-repeat;
+    mask: url(/assets/icons/rotate-cw.svg) center / contain no-repeat;
+}
+.icon-check {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/check.svg) center / contain no-repeat;
+    mask: url(/assets/icons/check.svg) center / contain no-repeat;
+}
+.icon-bot {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/bot.svg) center / contain no-repeat;
+    mask: url(/assets/icons/bot.svg) center / contain no-repeat;
+}
+.icon-agent {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/agent.svg) center / contain no-repeat;
+    mask: url(/assets/icons/agent.svg) center / contain no-repeat;
+}
+.icon-assistant {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/assistant.svg) center / contain no-repeat;
+    mask: url(/assets/icons/assistant.svg) center / contain no-repeat;
+}
+.icon-layers {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/layers.svg) center / contain no-repeat;
+    mask: url(/assets/icons/layers.svg) center / contain no-repeat;
+}
+.icon-edit {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/edit.svg) center / contain no-repeat;
+    mask: url(/assets/icons/edit.svg) center / contain no-repeat;
+}
+.icon-warning-sm {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/warning-sm.svg) center / contain no-repeat;
+    mask: url(/assets/icons/warning-sm.svg) center / contain no-repeat;
+}
+.icon-spinner {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/spinner.svg) center / contain no-repeat;
+    mask: url(/assets/icons/spinner.svg) center / contain no-repeat;
+}
+.icon-clock {
+    width: 64px;
+    height: 64px;
+    -webkit-mask: url(/assets/icons/clock.svg) center / contain no-repeat;
+    mask: url(/assets/icons/clock.svg) center / contain no-repeat;
+}
+.icon-folder-closed {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/folder-closed.svg) center / contain no-repeat;
+    mask: url(/assets/icons/folder-closed.svg) center / contain no-repeat;
+}
+.icon-clock-sm {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/clock-sm.svg) center / contain no-repeat;
+    mask: url(/assets/icons/clock-sm.svg) center / contain no-repeat;
+}
+.icon-x {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/x.svg) center / contain no-repeat;
+    mask: url(/assets/icons/x.svg) center / contain no-repeat;
+}
+.icon-users {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/users.svg) center / contain no-repeat;
+    mask: url(/assets/icons/users.svg) center / contain no-repeat;
+}
+.icon-message-square {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/message-square.svg) center / contain no-repeat;
+    mask: url(/assets/icons/message-square.svg) center / contain no-repeat;
+}
+.icon-square {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/square.svg) center / contain no-repeat;
+    mask: url(/assets/icons/square.svg) center / contain no-repeat;
+}
+.icon-globe-alt {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/globe-alt.svg) center / contain no-repeat;
+    mask: url(/assets/icons/globe-alt.svg) center / contain no-repeat;
+}
+.icon-chevron-down-sm {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/chevron-down-sm.svg) center / contain no-repeat;
+    mask: url(/assets/icons/chevron-down-sm.svg) center / contain no-repeat;
+}
+.icon-chevron-right {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/chevron-right.svg) center / contain no-repeat;
+    mask: url(/assets/icons/chevron-right.svg) center / contain no-repeat;
+}
+.icon-sun {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/sun.svg) center / contain no-repeat;
+    mask: url(/assets/icons/sun.svg) center / contain no-repeat;
+}
+.icon-chevron-down {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/chevron-down.svg) center / contain no-repeat;
+    mask: url(/assets/icons/chevron-down.svg) center / contain no-repeat;
+}
+.icon-plus {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/plus.svg) center / contain no-repeat;
+    mask: url(/assets/icons/plus.svg) center / contain no-repeat;
+}
+.icon-chevron-up {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/chevron-up.svg) center / contain no-repeat;
+    mask: url(/assets/icons/chevron-up.svg) center / contain no-repeat;
+}
+.icon-clock-alt {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/clock-alt.svg) center / contain no-repeat;
+    mask: url(/assets/icons/clock-alt.svg) center / contain no-repeat;
+}
+.icon-send {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/send.svg) center / contain no-repeat;
+    mask: url(/assets/icons/send.svg) center / contain no-repeat;
+}
+.icon-file {
+    width: 14px;
+    height: 14px;
+    -webkit-mask: url(/assets/icons/file.svg) center / contain no-repeat;
+    mask: url(/assets/icons/file.svg) center / contain no-repeat;
+}
+.icon-refresh {
+    width: 16px;
+    height: 16px;
+    -webkit-mask: url(/assets/icons/refresh.svg) center / contain no-repeat;
+    mask: url(/assets/icons/refresh.svg) center / contain no-repeat;
+}
+.icon-moon {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/moon.svg) center / contain no-repeat;
+    mask: url(/assets/icons/moon.svg) center / contain no-repeat;
+}
+.icon-logo {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/logo.svg) center / contain no-repeat;
+    mask: url(/assets/icons/logo.svg) center / contain no-repeat;
+}
+.icon-search {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/search.svg) center / contain no-repeat;
+    mask: url(/assets/icons/search.svg) center / contain no-repeat;
+}
+.icon-warning {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/warning.svg) center / contain no-repeat;
+    mask: url(/assets/icons/warning.svg) center / contain no-repeat;
+}
+.icon-settings {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url(/assets/icons/settings.svg) center / contain no-repeat;
+    mask: url(/assets/icons/settings.svg) center / contain no-repeat;
+}

@@ -1,0 +1,1150 @@
+/*
+ * index.css
+ * Styles specific to public/index/index.html.
+ * Imports the shared CSS files and adds page-level layout.
+ */
+
+@import "/css/variables.css";
+@import "/css/base.css";
+@import "/css/components.css";
+@import "/css/settings.css";
+
+/* ── App shell ─────────────────────────────────────────────────────── */
+#app {
+    display: flex;
+    height: 100vh;
+    height: 100dvh;   /* avoids the mobile URL-bar viewport jump */
+    overflow: hidden;
+}
+
+/* ── Sidebar ───────────────────────────────────────────────────────── */
+#sidebar {
+    width: 18rem;      /* 288px */
+    min-width: 18rem;
+    transition: width 0.2s var(--easing),
+                min-width 0.2s var(--easing);
+}
+
+#sidebar.collapsed {
+    width: 3.5rem;     /* 56px */
+    min-width: 3.5rem;
+}
+
+/* When collapsed, hide labelled elements */
+#sidebar.collapsed .sidebar-hide {
+    display: none !important;
+}
+
+/* Centre-justify sidebar flex rows when collapsed */
+#sidebar.collapsed .sidebar-center {
+    justify-content: center !important;
+}
+
+/* Centre the header when collapsed: only the hamburger remains visible,
+   and space-between would otherwise push it to the right edge. */
+#sidebar.collapsed #sidebar-header {
+    justify-content: center;
+}
+
+#sidebar.collapsed .sidebar-header-actions {
+    justify-content: center;
+}
+
+/* Centre the bottom section when collapsed (theme toggle only) */
+#sidebar.collapsed .sidebar-bottom {
+    justify-content: center;
+}
+
+/* The 56px rail can't fit conversation rows — hide the list entirely. */
+#sidebar.collapsed #conv-list {
+    display: none;
+}
+
+/* Sidebar header section */
+#sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.sidebar-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);   /* 8px — keeps touch targets separated */
+}
+
+/* ── Chat area ────────────────────────────────────────────────────── */
+#chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-primary);
+}
+
+/* Mobile floating menu button - hidden on desktop */
+.mobile-menu-btn {
+    display: none;
+}
+
+/* Vertically centre when no conversation is selected */
+#chat-area.justify-center {
+    justify-content: center;
+}
+
+/* ── Chat header ──────────────────────────────────────────────────── */
+#chat-header,
+#settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-4) var(--space-5);
+    min-height: 64px;
+}
+
+/* ── Empty state wrapper ──────────────────────────────────────────── */
+#empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-6);
+}
+
+/* ── Message list (scroll container) ─────────────────────────────── */
+#messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-5) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+/* Thin custom scrollbar for message list */
+#messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+#messages::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#messages::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+    border: 1.5px solid transparent;
+    background-clip: content-box;
+}
+
+#messages::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}
+
+/* ── Token display ────────────────────────────────────────────────── */
+#token-display {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+/* ── Profile dropdown (lives in the empty state / greeting) ───────── */
+#profile-dropdown-container {
+    position: relative;
+    min-width: 0;
+    margin-top: var(--space-2);
+}
+
+/* Profile dropdown button: cap width, truncate text */
+#profile-dropdown-btn {
+    justify-content: space-between;
+    max-width: 16.25rem;   /* 260px */
+}
+
+#profile-dropdown-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Rotate the trailing chevron while the profile menu is open */
+#profile-dropdown-btn .icon:last-child {
+    transition: transform var(--transition-fast) var(--easing);
+}
+
+#profile-dropdown-btn[aria-expanded="true"] .icon:last-child {
+    transform: rotate(180deg);
+}
+
+/* Profile list scroll area */
+#profile-list {
+    max-height: 12rem;  /* 192px */
+    overflow-y: auto;
+}
+
+/* ── Composer Models button ──────────────────────────────────────── */
+.composer-models-btn {
+    max-width: 13.75rem;   /* 220px */
+}
+
+#models-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ── Agent input (the only agent-specific control) ─────────────────
+   Run output is rendered as ordinary assistant messages and tool blocks;
+   the question buttons below reuse the same look wherever they appear. */
+.agent-inline-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+.agent-option {
+    border: 1px solid #A855F7;
+    color: var(--text-primary);
+    background: transparent;
+    border-radius: var(--radius-full);
+    padding: var(--space-1) var(--space-3);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8125rem;
+}
+.agent-option:hover { background: rgba(168, 85, 247, 0.12); }
+.agent-input {
+    flex: 1;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-sm, 6px);
+    color: var(--text-primary);
+    padding: var(--space-2);
+    font: inherit;
+    font-size: 0.875rem;
+}
+.agent-input:focus { border-color: #A855F7; outline: none; }
+.agent-btn {
+    border: 1px solid var(--border-primary);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-radius: var(--radius-sm, 6px);
+    padding: var(--space-1) var(--space-3);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8125rem;
+}
+.agent-btn.primary { border-color: #A855F7; color: #D8B4FE; }
+.agent-btn:hover { background: var(--bg-hover); }
+
+/* ── MCP drawer ──────────────────────────────────────────────────── */
+/* Card/badge/toggle styles come from the shared components.css */
+
+.mcp-drawer-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Category filter tags: All / Legacy / Extended */
+.mcp-filter-row {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.mcp-filter-chip {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--font-size-metadata);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast) var(--easing);
+}
+
+.mcp-filter-chip:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.mcp-filter-chip.active {
+    background-color: var(--bg-active);
+    border-color: var(--border-focus);
+    color: var(--text-primary);
+}
+
+#mcp-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* Expand chevron button left of the server name */
+.mcp-expand-btn {
+    width: var(--control-h-xs);
+    height: var(--control-h-xs);
+    flex-shrink: 0;
+}
+
+.mcp-expand-btn .mcp-expand-chevron {
+    transition: transform var(--transition-fast) var(--easing);
+}
+
+.mcp-expand-btn[aria-expanded="true"] .mcp-expand-chevron {
+    transform: rotate(90deg);
+}
+
+/* Tools panel revealed by the expand button */
+.mcp-tools-panel {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.mcp-tools-panel.hidden {
+    display: none;
+}
+
+.mcp-tools-context {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.mcp-tools-context strong {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.mcp-tool-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+.mcp-tool-row + .mcp-tool-row {
+    border-top: 1px solid var(--border-primary);
+}
+
+.mcp-tool-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    flex: 1;
+    min-width: 0;
+}
+
+.mcp-tool-perm {
+    width: 180px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.mcp-tool-perm .select {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+    font-size: var(--font-size-sm);
+}
+
+.perm-error {
+    font-size: var(--font-size-metadata);
+    color: var(--status-error);
+}
+
+.perm-error.hidden {
+    display: none;
+}
+
+.mcp-tool-sig {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    word-break: break-all;
+}
+
+.mcp-tool-desc {
+    font-size: var(--font-size-metadata);
+    line-height: var(--line-height-metadata);
+    color: var(--text-muted);
+}
+
+.mcp-tools-empty {
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+.mcp-tools-error {
+    color: var(--status-error);
+}
+
+/* ── Sidebar brand ────────────────────────────────────────────────── */
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.sidebar-brand-name {
+    font-size: var(--font-size-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+/* ── Sidebar sections ─────────────────────────────────────────────── */
+.sidebar-conv-section {
+    border-bottom: 1px solid var(--border-primary);
+}
+
+/* Sidebar Tabs */
+.sidebar-tabs-section {
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.sidebar-tabs {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.sidebar-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    color: var(--text-secondary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition-fast) var(--easing);
+    text-align: left;
+}
+
+.sidebar-tab:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.sidebar-tab.active {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
+.sidebar-tab-icon {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+    flex-shrink: 0;
+}
+
+/* The two labelled tabs can't fit in the 56px rail — hide them entirely
+   when collapsed instead of squeezing them into tiny icon squares. */
+#sidebar.collapsed .sidebar-tabs-section {
+    display: none;
+}
+
+/* Bordered so the primary action stands apart from plain list rows */
+.sidebar-new-chat {
+    width: 100%;
+    border: 1px solid var(--border-primary);
+    background-color: var(--bg-tertiary);
+    font-weight: var(--font-weight-medium);
+}
+
+.sidebar-new-chat:hover {
+    border-color: var(--border-focus);
+}
+
+/* Input with button (for project path) */
+.input-with-btn {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.input-with-btn .field {
+    flex: 1;
+    min-width: 0;
+}
+
+.input-with-btn .btn-secondary {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* New Project Modal specific */
+#new-project-modal .modal {
+    max-width: 32rem; /* 512px */
+}
+
+#new-project-create:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
+
+/* Projects List */
+.projects-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.project-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: background-color var(--transition-fast) var(--easing);
+    gap: var(--space-2);
+}
+
+.project-item:hover {
+    background-color: var(--bg-hover);
+}
+
+.project-item.active {
+    background-color: var(--bg-active);
+}
+
+.project-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.project-delete {
+    opacity: 0;
+    transition: opacity var(--transition-fast) var(--easing);
+    width: var(--control-h-xs);
+    height: var(--control-h-xs);
+    padding: 0;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.project-item:hover .project-delete {
+    opacity: 1;
+}
+
+.project-delete:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+}
+
+.project-empty {
+    padding: var(--space-4);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+/* Folder Picker (New Project → Browse) */
+.dir-picker-path {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--bg-tertiary);
+    border-radius: var(--radius-md);
+    word-break: break-all;
+    margin-bottom: var(--space-2);
+}
+
+.dir-picker-list {
+    max-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+}
+
+.dir-picker-row {
+    text-align: left;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    transition: background-color var(--transition-fast) var(--easing);
+}
+
+.dir-picker-row:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.dir-picker-empty {
+    padding: var(--space-4);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+/* Chat Tab Bar — tabs styled like the sidebar conversation rows; the folder
+   (edit project) button sits before, the new-tab button after the tabs. */
+.chat-tab-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    /* Same height as the global chat header so switching between a global
+       chat and a project doesn't shift the layout. */
+    min-height: 64px;
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--border-primary);
+    background-color: var(--bg-secondary);
+    overflow-x: auto;
+}
+
+.chat-tabs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.chat-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    /* Same height as the folder / + buttons next to them. */
+    height: var(--control-h);
+    padding: var(--space-2) var(--space-3);
+    background-color: transparent;
+    color: var(--text-secondary);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-normal);
+    border: none;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    max-width: 180px;
+    transition: background-color var(--transition-fast) var(--easing),
+                color var(--transition-fast) var(--easing);
+}
+
+.chat-tab:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.chat-tab.active {
+    background-color: var(--bg-active);
+    color: var(--text-primary);
+}
+
+.chat-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-tab-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+    border-radius: var(--radius-full);
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: var(--icon-sm);
+    line-height: 1;
+    padding: 0;
+}
+
+.chat-tab-close:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+/* Folder (edit project) and + (new chat) buttons: the same rounded bordered
+   box the sidebar's New Chat / New Project buttons use. */
+.chat-tab-folder,
+.chat-tab-new {
+    flex-shrink: 0;
+    width: var(--control-h);
+    height: var(--control-h);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition-fast) var(--easing);
+}
+
+.chat-tab-folder:hover,
+.chat-tab-new:hover {
+    border-color: var(--border-focus);
+    color: var(--text-primary);
+}
+
+/* Icon sized from the theme tokens, like .sidebar-item-icon. */
+.chat-tab-icon {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+    flex-shrink: 0;
+}
+
+/* Spinner for buttons */
+.spinner {
+    animation: spin 1s linear infinite;
+}
+
+/* An icon-only "New Chat"/"New Project" square looks odd in the rail,
+   so hide the whole section when collapsed. */
+#sidebar.collapsed .sidebar-conv-section {
+    display: none;
+}
+
+.sidebar-bottom {
+    border-top: 1px solid var(--border-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    /* Pin to the bottom even when the conv list is hidden (collapsed rail),
+       so the theme toggle and settings stay down here instead of floating up. */
+    margin-top: auto;
+}
+
+/* Settings items in sidebar footer - displayed directly without accordion */
+.settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+/* Collapsed rail: only icons, centred, no indent. */
+#sidebar.collapsed .sidebar-bottom {
+    justify-content: center;
+    align-items: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+#sidebar.collapsed .settings-nav .sidebar-item {
+    justify-content: center;
+}
+
+/* ── Chat header typography ───────────────────────────────────────── */
+.chat-title {
+    font-size: var(--font-size-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.chat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* ── Empty state text ─────────────────────────────────────────────── */
+.greeting-text {
+    font-size: var(--font-size-xl);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.greeting-sub {
+    font-size: var(--font-size-base);
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 28rem;   /* 448px */
+    margin: 0;
+}
+
+/* ── Models drawer ───────────────────────────────────────────────── */
+/* Panel layout comes from .drawer in components.css; the drawer body
+   scrolls, so the list has no inner max-height. */
+
+/* Multi-model fallback switch row: label + description on the left, switch on the right */
+.models-multi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-secondary);
+}
+
+.models-multi-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+}
+
+.models-multi-label {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.models-multi-desc {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+/* Model rows */
+.models-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    margin-top: var(--space-3);
+    padding-right: var(--space-1);
+}
+
+.models-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-1-5) var(--space-2);
+    border-radius: var(--radius-md);
+}
+
+.models-row:hover {
+    background-color: var(--bg-hover);
+}
+
+/* Priority arrows (multi mode only) — side by side, right of the req/min input */
+.models-priority {
+    display: flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    flex-shrink: 0;
+    margin-left: var(--space-1);
+}
+
+.models-move {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h-xs);
+    height: var(--control-h-xs);
+    padding: 0;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-tertiary);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--transition-fast) var(--easing);
+}
+
+.models-move:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-color: var(--border-focus);
+    background-color: var(--bg-hover);
+}
+
+.models-move:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
+
+.models-row-name {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.models-row-model {
+    font-size: var(--font-size-sm);
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.models-row-provider {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* req/min input */
+.models-rpm {
+    width: 4.75rem;    /* 76px */
+    padding: var(--space-1-5) var(--space-2);
+    font-size: var(--font-size-sm);
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.models-rpm:disabled {
+    opacity: var(--opacity-disabled);
+}
+
+/* context-length input (disabled when reported by the provider API) */
+.models-ctx {
+    width: 6rem;       /* 96px */
+    padding: var(--space-1-5) var(--space-2);
+    font-size: var(--font-size-sm);
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Checkbox on the left (themed via the global custom checkbox) */
+.models-check {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.models-empty {
+    padding: var(--space-4);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+/* ── Profile dropdown loading placeholder ────────────────────────── */
+.dropdown-loading {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+/* ── Modal body text ─────────────────────────────────────────────── */
+.text-secondary {
+    color: var(--text-secondary);
+}
+
+/* ── Delete modal overlay ─────────────────────────────────────────── */
+/* (uses shared .modal-overlay and .modal classes) */
+
+/* ── Message search modal ─────────────────────────────────────────── */
+/* Width is shared with every other modal via .modal in components.css */
+
+.search-results-list {
+    margin-top: var(--space-3);
+    max-height: 55vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.search-result-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    width: 100%;
+    padding: var(--space-3);
+    text-align: left;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--transition-fast) var(--easing),
+                border-color var(--transition-fast) var(--easing);
+}
+
+.search-result-item:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-focus);
+}
+
+.search-result-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.search-result-conv {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.search-result-snippet {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.search-result-meta {
+    font-size: var(--font-size-metadata);
+    font-weight: var(--font-weight-normal);
+    color: var(--text-muted);
+}
+
+.search-empty {
+    padding: var(--space-4);
+    text-align: center;
+    font-size: var(--font-size-sm);
+    color: var(--text-muted);
+}
+
+/* ── Highlight flash when jumping to a message from search ────────── */
+@keyframes message-flash {
+    0%   { background-color: var(--bg-active); }
+    100% { background-color: transparent; }
+}
+
+.message-flash {
+    border-radius: var(--radius-lg);
+    animation: message-flash 2s var(--easing);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MOBILE (≤768px)
+   The sidebar becomes an off-canvas drawer; the desktop collapse
+   state is ignored entirely.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    /* Hide the chat header entirely on mobile - the floating menu button replaces it */
+    #chat-header {
+        display: none !important;
+    }
+
+    /* Floating menu button - only visible on mobile */
+    .mobile-menu-btn {
+        display: flex !important;
+        position: fixed;
+        top: var(--space-3);
+        left: var(--space-3);
+        z-index: 50;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--radius-full);
+        box-shadow: var(--shadow-panel);
+        padding: var(--space-2);
+        color: var(--text-primary);
+    }
+
+    .mobile-menu-btn:hover {
+        background: var(--bg-hover);
+    }
+
+    /* Ignore the desktop collapse width and park the sidebar off-canvas */
+    #sidebar,
+    #sidebar.collapsed {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 60;
+        width: 80%;
+        max-width: 320px;
+        min-width: 0;
+        background-color: var(--bg-secondary);
+        transform: translateX(-100%);
+        transition: transform 0.2s var(--easing);
+    }
+
+    #sidebar.mobile-open,
+    #sidebar.collapsed.mobile-open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-panel);
+    }
+
+    /* Backdrop overlay when mobile drawer is open */
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 55;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s var(--easing);
+    }
+
+    .sidebar-backdrop.visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* Restore everything the desktop collapse rules hide */
+    #sidebar.collapsed .sidebar-brand { display: flex !important; }
+    #sidebar.collapsed .icon-btn.sidebar-hide { display: inline-flex !important; }
+    #sidebar.collapsed .sidebar-title { display: block !important; }
+    #sidebar.collapsed span.sidebar-hide { display: inline !important; }
+    #sidebar.collapsed a.sidebar-item { display: flex !important; }
+    #sidebar.collapsed .sidebar-tabs-section { display: block; }
+    #sidebar.collapsed .sidebar-bottom {
+        justify-content: flex-start;
+        align-items: stretch;
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+    #sidebar.collapsed .sidebar-center { justify-content: flex-start !important; }
+    #sidebar.collapsed .conv-item { justify-content: space-between; padding-left: var(--space-3); padding-right: var(--space-3); }
+    #sidebar.collapsed .conv-title { display: initial; }
+    #sidebar.collapsed .conv-delete { display: inline-flex; }
+    #sidebar.collapsed #conv-list { display: flex; padding-left: var(--space-2); padding-right: var(--space-2); }
+
+    /* Restore the full-width new-chat button inside the mobile drawer */
+    #sidebar.collapsed .sidebar-conv-section {
+        display: block;
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+    #sidebar.collapsed .sidebar-new-chat {
+        width: 100%;
+        height: auto;
+        padding: var(--space-2) var(--space-3);
+    }
+
+    /* Tighter chat chrome on small screens */
+    #chat-header { padding: var(--space-3) var(--space-4); min-height: 56px; }
+    .chat-tab-bar { min-height: 56px; }
+    #messages { padding: var(--space-4) var(--space-3); }
+    .composer-inner { padding: var(--space-3); }
+    .modal-body, .drawer-body { padding: var(--space-4); }
+}

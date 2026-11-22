@@ -1,0 +1,8 @@
+{
+    "ports": {
+        "server": 3000,
+        "chroma": 3001,
+        "llama-server": 3002
+    },
+    "auth_token_days": 7
+}

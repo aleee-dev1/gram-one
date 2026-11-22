@@ -1,0 +1,210 @@
+/*
+ * variables.css
+ * Design tokens for Gram One.
+ * All colours, radii, shadows, transitions, and typography scales
+ * are defined here as CSS custom properties so every other file can
+ * reference them without repeating raw values.
+ *
+ * Unit convention: rem tokens are referenced against the browser's
+ * 16px default root font size (html { font-size: 100% }), so the
+ * documented px values below hold at default settings and the whole
+ * scale grows proportionally when the user raises their base font.
+ */
+
+:root {
+    /* Dark theme is the default; light overrides live in the
+       [data-theme="light"] block below. */
+    color-scheme: dark;
+
+    /* ── Backgrounds ──────────────────────────────────────────────── */
+    --bg-primary:   #171717;
+    --bg-secondary: #1B1B1B;
+    --bg-tertiary:  #222222;
+    --bg-hover:     #292929;
+    --bg-active:    #303030;
+
+    /* ── Borders ──────────────────────────────────────────────────── */
+    --border-primary:   #292929;
+    --border-secondary: #252525;
+    --border-focus:     #8A8A8A;
+
+    /* ── Text ─────────────────────────────────────────────────────── */
+    --text-primary:   #E5E5E5;
+    --text-secondary: #A1A1A1;
+    --text-muted:     #8A8A8A;   /* ≥4.5:1 on --bg-primary */
+    --text-disabled:  #555555;
+
+    /* ── Accent ───────────────────────────────────────────────────── */
+    --accent-primary: #FFFFFF;
+    --accent-hover:   #F5F5F5;
+    --accent-active:  #E5E5E5;
+
+    /* ── Status colours ───────────────────────────────────────────── */
+    --status-success: #22C55E;
+    --status-warning: #FACC15;
+    --status-error:   #EF4444;
+    --status-info:    #3B82F6;
+
+    /* ── Status with alpha (used for backgrounds/borders) ─────────── */
+    --status-success-bg:     rgba(34, 197, 94,  0.15);
+    --status-success-border: rgba(34, 197, 94,  0.30);
+    --status-warning-bg:     rgba(250, 204, 21, 0.15);
+    --status-warning-border: rgba(250, 204, 21, 0.30);
+    --status-error-bg:       rgba(239, 68,  68, 0.15);
+    --status-error-border:   rgba(239, 68,  68, 0.30);
+    --status-info-bg:        rgba(59,  130, 246, 0.15);
+    --status-info-border:    rgba(59,  130, 246, 0.30);
+
+    /* Tool/message avatar colour for tool role */
+    --tool-avatar-bg:   rgba(34, 197, 94, 0.15);
+    --tool-avatar-text: #22C55E;
+
+    /* ── Surfaces that stay constant ──────────────────────────────── */
+    --overlay-bg:      rgba(0, 0, 0, 0.6);
+    --scrollbar-thumb: #3A3A3A;
+    --scrollbar-thumb-hover: #4A4A4A;
+    --selection-bg:    #3A3A3A;
+    --selection-text:  #E5E5E5;
+    /* Code blocks keep a dark surface in both themes because the
+       syntax-highlighting theme (github-dark) is dark-only. */
+    --code-bg:     #222222;
+    --code-border: #292929;
+    --code-text:   #E5E5E5;
+
+    /* ── Border radius ────────────────────────────────────────────── */
+    --radius-sm:   0.5rem;    /*  8px — inputs, code blocks, small chips   */
+    --radius-md:   0.75rem;   /* 12px — list rows, nested panels           */
+    --radius-lg:   0.875rem;  /* 14px — buttons, fields, modals, drawers   */
+    --radius-full: 9999px;    /* pills, toggles, avatars                   */
+
+    /* ── Shadows ──────────────────────────────────────────────────── */
+    --shadow-subtle:   0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-panel:    0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    /* ── Transitions ──────────────────────────────────────────────── */
+    --transition-fast: 120ms;
+    --transition:      150ms;
+    --transition-slow: 180ms;
+    --easing: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* ── Typography ───────────────────────────────────────────────── */
+    /* Single semantic scale — one token per role, no alternates.      */
+    --font-size-metadata:   0.75rem;   /* 12px — timestamps, metadata, tooltips, sidebar headings */
+    --line-height-metadata: 1.4;
+    --font-size-sm:         0.8125rem; /* 13px — labels, descriptions, secondary UI text          */
+    --line-height-sm:       1.5;
+    --font-size-base:       0.875rem;  /* 14px — default: buttons, nav items, form fields, code    */
+    --line-height-base:     1.6;
+    --font-size-message:    1rem;      /* 16px — chat messages, composer input                     */
+    --line-height-message:  1.6;
+    --font-size-lg:         1rem;      /* 16px — emphasized titles (chat title, brand, headings)   */
+    --line-height-lg:       1.6;
+    --font-size-xl:         1.125rem;  /* 18px — page-level titles (greeting, section headers)     */
+    --line-height-xl:       1.5;
+    --font-size-2xl:        1.25rem;   /* 20px — modal and drawer titles                           */
+    --line-height-2xl:      1.4;
+
+    /* Markdown headings inside assistant messages */
+    --font-size-heading-1:  1.5rem;    /* 24px */
+    --font-size-heading-2:  1.25rem;   /* 20px */
+    --font-size-heading-3:  1rem;      /* 16px */
+
+    --font-weight-normal:   400;
+    --font-weight-medium:   500;
+    --font-weight-semibold: 600;
+
+    --letter-spacing: 0.01em;
+
+    /* ── Control sizes ────────────────────────────────────────────── */
+    /* Standard interactive heights — every button, icon button and    */
+    /* compact control must use one of these.                          */
+    --control-h:    2.5rem;    /* 40px — default buttons, icon buttons */
+    --control-h-sm: 2rem;      /* 32px — compact inline controls       */
+    --control-h-xs: 1.75rem;   /* 28px — minimum touch-safe micro size */
+
+    /* ── Icon sizes ───────────────────────────────────────────────── */
+    --icon-sm: 0.875rem;       /* 14px — inline with metadata text     */
+    --icon-md: 1rem;           /* 16px — inline with base text         */
+    --icon-lg: 1.125rem;       /* 18px — standalone control icons      */
+
+    /* ── Spacing scale ─────────────────────────────────────────────── */
+    --space-0:  0;
+    --space-1:  0.25rem;    /*  4px */
+    --space-2:  0.5rem;     /*  8px */
+    --space-3:  0.75rem;    /* 12px */
+    --space-4:  1rem;       /* 16px */
+    --space-5:  1.25rem;    /* 20px */
+    --space-6:  1.5rem;     /* 24px */
+    --space-7:  1.75rem;    /* 28px */
+    --space-8:  2rem;       /* 32px */
+    --space-9:  2.25rem;    /* 36px */
+    --space-10: 2.5rem;     /* 40px */
+
+    /* Fractional spacers used in components */
+    --space-0-5: 0.125rem;  /*  2px */
+    --space-1-5: 0.375rem;  /*  6px */
+    --space-2-5: 0.625rem;  /* 10px */
+    --space-3-5: 0.875rem;  /* 14px */
+
+    /* ── Opacity ──────────────────────────────────────────────────── */
+    --opacity-disabled: 0.45;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   LIGHT THEME
+   Set via <html data-theme="light"> (bootstrap script in <head>).
+   Only the colour/surface tokens change — sizes and layout stay put.
+   ═══════════════════════════════════════════════════════════════════ */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    /* ── Backgrounds (inverted elevation: page darkest→lightest) ──── */
+    --bg-primary:   #F4F4F5;
+    --bg-secondary: #FFFFFF;
+    --bg-tertiary:  #FFFFFF;
+    --bg-hover:     #E9E9EB;
+    --bg-active:    #DDDDDF;
+
+    /* ── Borders ──────────────────────────────────────────────────── */
+    --border-primary:   #E3E3E6;
+    --border-secondary: #ECECEE;
+    --border-focus:     #71717A;
+
+    /* ── Text ─────────────────────────────────────────────────────── */
+    --text-primary:   #18181B;
+    --text-secondary: #52525B;   /* ≈7:1 on white */
+    --text-muted:     #63636A;   /* ≥4.5:1 on --bg-primary */
+    --text-disabled:  #A1A1AA;
+
+    /* ── Accent (inverted: primary button is near-black) ──────────── */
+    --accent-primary: #18181B;
+    --accent-hover:   #27272A;
+    --accent-active:  #3F3F46;
+
+    /* ── Status colours (darkened for light surfaces) ─────────────── */
+    --status-success: #16A34A;
+    --status-warning: #A16207;
+    --status-error:   #DC2626;
+    --status-info:    #2563EB;
+
+    /* Tool/message avatar colour for tool role */
+    --tool-avatar-bg:   rgba(22, 163, 74, 0.12);
+    --tool-avatar-text: #16A34A;
+
+    /* ── Surfaces that stay constant ──────────────────────────────── */
+    --overlay-bg:      rgba(24, 24, 27, 0.45);
+    --scrollbar-thumb: #D4D4D8;
+    --scrollbar-thumb-hover: #C0C0C6;
+    --selection-bg:    #D4D4D8;
+    --selection-text:  #18181B;
+    /* Code blocks stay dark — see note above */
+    --code-bg:     #1E1E1E;
+    --code-border: #303030;
+    --code-text:   #E5E5E5;
+
+    /* ── Shadows (softer on light surfaces) ───────────────────────── */
+    --shadow-subtle:   0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-panel:    0 4px 12px rgba(0, 0, 0, 0.10);
+    --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.12);
+}

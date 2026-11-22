@@ -1,0 +1,585 @@
+/*
+ * settings.css — styles specific to the settings views.
+ *
+ * The settings views now live inside the main page (public/index/index.html),
+ * so the old page-shell / settings-sidebar rules are gone. Layout primitives
+ * (.settings-content, .view-panel, .settings-section, panels, fields) come
+ * from components.css, already imported by index.css. This file only holds
+ * the settings-specific details.
+ */
+
+/* ── Usage dashboard ──────────────────────────────────────────────────────── */
+
+.usage-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding-bottom: var(--space-8);
+}
+
+.usage-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4);
+}
+
+.usage-master {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
+}
+
+.usage-master-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.usage-master-label {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.usage-master-hint {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+.usage-toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.usage-range-label {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+.usage-custom-range {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.usage-custom-range input[type="date"] {
+    width: 8.5rem;
+}
+
+.usage-range-dash {
+    color: var(--text-muted);
+}
+
+.usage-live-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    font-size: var(--font-size-metadata);
+    color: var(--text-secondary);
+}
+
+.usage-live-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+}
+
+.usage-live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background-color: var(--status-success);
+    box-shadow: 0 0 0 3px var(--status-success-bg);
+}
+
+.usage-live-updated {
+    margin-left: auto;
+    color: var(--text-muted);
+}
+
+.usage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.usage-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.usage-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.usage-card-heading h2 {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.usage-card-heading p {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-metadata);
+    line-height: var(--line-height-metadata);
+    color: var(--text-muted);
+}
+
+.usage-card-toggle {
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.usage-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    min-width: 0;
+}
+
+.usage-paused .usage-card-body {
+    opacity: 0.72;
+}
+
+.usage-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.usage-filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    flex: 1 1 9rem;
+    min-width: 0;
+}
+
+.usage-filter > span {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+.usage-filter select {
+    width: 100%;
+}
+
+.usage-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: var(--space-2);
+}
+
+.usage-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-secondary);
+    min-width: 0;
+}
+
+.usage-stat-label {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+.usage-stat-value {
+    font-size: var(--font-size-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.usage-stat-hint {
+    font-size: var(--font-size-metadata);
+    color: var(--text-muted);
+}
+
+.usage-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.usage-grid-line {
+    stroke: var(--border-primary);
+    stroke-width: 1;
+}
+
+.usage-axis {
+    fill: var(--text-muted);
+    font-size: 9px;
+}
+
+.usage-bar {
+    transition: opacity var(--transition-fast) var(--easing);
+}
+
+.usage-bar:hover {
+    opacity: 0.75;
+}
+
+.usage-dot {
+    stroke: var(--bg-primary);
+    stroke-width: 1;
+}
+
+.usage-chart-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 5rem;
+    border: 1px dashed var(--border-primary);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+    padding: var(--space-3);
+}
+
+.usage-table-wrap {
+    max-height: 16rem;
+    overflow: auto;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+}
+
+.usage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-metadata);
+}
+
+.usage-table th,
+.usage-table td {
+    padding: var(--space-1-5) var(--space-3);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.usage-table th {
+    position: sticky;
+    top: 0;
+    background-color: var(--bg-tertiary);
+    color: var(--text-muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.usage-table td {
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-primary);
+}
+
+.usage-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.usage-component-name {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.usage-tag {
+    display: inline-block;
+    padding: 1px var(--space-2);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-full);
+    color: var(--text-muted);
+    font-size: var(--font-size-metadata);
+}
+
+.usage-detail {
+    display: inline-block;
+    max-width: 16rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+}
+
+.usage-pill {
+    display: inline-block;
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-metadata);
+    font-weight: 500;
+}
+
+.usage-pill.is-on {
+    color: var(--status-success);
+    background-color: var(--status-success-bg);
+    border: 1px solid var(--status-success-border);
+}
+
+.usage-pill.is-off {
+    color: var(--text-muted);
+    background-color: var(--bg-tertiary);
+    border: 1px solid var(--border-primary);
+}
+
+.usage-size-cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 8rem;
+}
+
+.usage-size-track {
+    display: block;
+    width: 100%;
+    height: 3px;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-hover);
+    overflow: hidden;
+}
+
+.usage-size-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background-color: var(--status-info);
+}
+
+.usage-note,
+.usage-footnote {
+    margin: 0;
+    font-size: var(--font-size-metadata);
+    line-height: var(--line-height-metadata);
+    color: var(--text-muted);
+}
+
+.usage-footnote {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-primary);
+}
+
+@media (max-width: 640px) {
+    .usage-toolbar-right { width: 100%; }
+    .usage-live-updated { margin-left: 0; }
+}
+
+/* Embedding mode tab buttons — keep them side by side */
+.emb-mode-tabs {
+    display: flex;
+    gap: var(--space-2);
+    margin-bottom: var(--space-6);
+}
+
+/* ── Provider empty-state panel ───────────────────────────────────── */
+#provider-empty-state {
+    text-align: center;
+    padding: var(--space-8);
+    color: var(--text-muted);
+}
+
+#provider-empty-state .icon {
+    display: block;
+    margin: 0 auto var(--space-4);
+    opacity: 0.5;
+}
+
+#provider-empty-state .settings-empty-heading {
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-lg);
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: var(--space-2);
+}
+
+#provider-empty-state .settings-empty-sub {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--text-muted);
+}
+
+/* ── Embeddings progress panel ───────────────────────────────────── */
+#emb-reindex-progress-label {
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-right: var(--space-3);
+}
+
+#emb-reindex-progress-count {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+/* ── Embedding checkbox label ────────────────────────────────────── */
+.emb-filter-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    font-size: var(--font-size-metadata);
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.emb-filter-label input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+}
+
+/* ── Provider modal: selectable model tags ───────────────────────── */
+/* Renamed from #models-list to avoid colliding with the Models drawer. */
+#settings-provider-models {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    max-height: 17.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-lg);
+    padding: var(--space-3);
+}
+
+.model-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-3);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-primary);
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    cursor: pointer;
+    user-select: none;
+    text-align: left;
+    transition: background-color var(--transition-fast) var(--easing),
+                border-color var(--transition-fast) var(--easing),
+                color var(--transition-fast) var(--easing);
+}
+
+.model-tag:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-focus);
+    color: var(--text-primary);
+}
+
+.model-tag:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+}
+
+.model-tag-selected {
+    background-color: var(--bg-active);
+    border-color: var(--text-primary);
+    color: var(--text-primary);
+}
+
+.model-tag-selected:hover {
+    background-color: var(--bg-active);
+    border-color: var(--text-primary);
+}
+
+/* Existing models keep their DB entry on save — marked with a dashed border */
+.model-tag-existing {
+    border-style: dashed;
+}
+
+/* ── Models loading state ────────────────────────────────────────── */
+#models-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-6) 0;
+}
+
+#models-loading span {
+    margin-left: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+}
+
+/* ── Provider form: flex column for modal body scroll ────────────── */
+#provider-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+/* ── Embedding model header row (label + filter checkbox) ────────── */
+.emb-model-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+/* ── Settings views inside the main page ─────────────────────────── */
+/* Mirror the chat layout: a fixed top bar and a scrollable content area. */
+#settings-area {
+    background-color: var(--bg-primary);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#settings-panels {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.settings-header {
+    flex-shrink: 0;
+}
+
+/* Right-panel view header: title + supporting description. */
+.settings-view-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.settings-view-subtitle {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--text-muted);
+}
+
+.settings-view-desc {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    color: var(--text-muted);
+    margin: 0 0 var(--space-4);
+}
+
+/* On phones the floating menu button sits over the top-left corner, so shift
+   the header title clear of it (the chat header is hidden entirely there). */
+@media (max-width: 768px) {
+    #settings-header {
+        padding-left: 4rem;
+    }
+}

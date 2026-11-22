@@ -1,0 +1,31 @@
+{
+    "name": "gram-zero",
+    "version": "1.0.0",
+    "type": "module",
+    "main": "server.js",
+    "scripts": {
+        "dev": "node --watch server.js",
+        "start": "node server.js",
+        "chroma": "chroma run --path ./data/chroma-db --port 3001",
+        "test": "node --import ./tests/setup.js --test tests/"
+    },
+    "dependencies": {
+        "@mistralai/mistralai": "^2.3.0",
+        "@modelcontextprotocol/sdk": "^1.29.0",
+        "@mozilla/readability": "^0.6.0",
+        "axios": "^1.16.1",
+        "cheerio": "^1.2.0",
+        "chromadb": "^3.4.3",
+        "express": "^4.19.2",
+        "jsdom": "^29.0.2",
+        "sqlite3": "^6.0.1",
+        "undici": "^7.28.0"
+    },
+    "devDependencies": {
+        "esmock": "^2.6.1",
+        "supertest": "^7.3.2"
+    },
+    "allowScripts": {
+        "sqlite3@6.0.1": true
+    }
+}
