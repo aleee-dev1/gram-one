@@ -1,303 +1,147 @@
 # Gram One
 
-A lightweight, modular AI assistant platform built with Node.js.
+A self-hosted AI assistant platform: Node.js/Express backend, vanilla-JS single-page UI, and SQLite + ChromaDB for storage and retrieval. It is built to be extended — providers, tools, MCP servers and memory are separate modules rather than hard-coded paths.
 
-Gram One is designed around a simple idea: an assistant should be easy to run, easy to extend, and capable of growing with your needs. Instead of being a monolithic application, every part of Gram One is built to be modular, allowing new capabilities, integrations, and workflows to be added over time.
-
-Whether you're connecting multiple LLM providers, integrating MCP servers, experimenting with retrieval systems, or building custom agent workflows, Gram One provides a clean foundation to build on.
+See [worklog.md](worklog.md) for the chronological change history.
 
 ---
 
-## Features
+## Quick start
 
-### Multi-Provider Model Support
-
-Use models from virtually any provider by configuring the backend you prefer.
-
-* OpenAI-compatible APIs
-* Local models
-* Self-hosted providers
-* Cloud providers
-* Easily extendable provider architecture
-
----
-
-### Profiles (System Prompts)
-
-Profiles are reusable system prompts that define how the assistant behaves.
-
-Profiles can dramatically alter:
-
-* Personality
-* Expertise
-* Response style
-* Tool usage
-* Workflow behavior
-
-Switching profiles effectively creates a completely different assistant experience without changing models.
-
----
-
-### Persistent Chat History
-
-All conversations are stored and can be revisited later.
-
-* Conversation persistence
-* Historical context access
-* Foundation for future memory systems
-
----
-
-### MCP Server Support
-
-Gram One works with MCP servers and can leverage tools exposed through them.
-
-Compatible with:
-
-https://github.com/aleee-dev1/mcp-servers
-
-The architecture is designed to remain flexible and should work with other MCP servers as well.
-
-MCP Servers are embedded and saved in Databse and are dynamically injected with prompts with RAG
-
----
-
-### Live Token Usage
-
-Monitor token usage in real time while chatting.
-
-Useful for:
-
-* Cost tracking
-* Prompt optimization
-* Model comparison
-* Development workflows
-
----
-
-### Modular Architecture
-
-The entire project is built around extensibility.
-
-Current capabilities are only the starting point.
-
-New systems can be added without redesigning the application:
-
-* Additional providers
-* Advanced memory systems
-* Agent workflows
-* Tool ecosystems
-* Automation pipelines
-* Custom integrations
-* New UI components
-
----
-
-## Philosophy
-
-Gram One is not trying to be a fixed AI application.
-
-It is a foundation for building assistants.
-
-Every component is designed with future expansion in mind, allowing the project to evolve from a lightweight chat interface into a highly capable assistant platform without requiring major architectural changes.
-
----
-
-## Planned Directions
-
-Potential future expansions include:
-
-* Full Long-term Memory System
-* Agent Loops
-* Advanced Context Management
-* Presistent Terminal MCP
-* File & Photo upload support
-* Improved Retrieval System
-* Polished profile UI
-* Conversation Params UI
-
-The goal is to keep the core lightweight while allowing capabilities to scale as needed.
-
----
-
-## Technology
-
-* Node.js with Express as Backend Server
-* Vanilla CSS (custom design-token system) for the frontend UI
-* SQLite as Database for Data Storage and Retrieval-Augmented Generation
-* Tavily for Scraping Content from Webpages
-* Extendable MCP Servers (Model Context Protocol)
-* Modular provider architecture
-
----
-
-## Getting Started
+Requirements: Node.js 20+, npm, and the ChromaDB CLI on your `PATH` for semantic search (`pip install chromadb`). The app starts Chroma itself if it isn't already running.
 
 ```bash
 git clone https://github.com/aleee-dev1/gram-one
-
 cd gram-one
-
 npm install
-
 npm start
 ```
 
-Configure your preferred model provider and start chatting.
+The console prints a URL like `http://localhost:3000/?token=...`. Open it once — the token is exchanged for an httpOnly browser session cookie, and the token is stripped from the URL. All routes and static assets sit behind this auth.
 
----
-
-## Testing
+Useful scripts:
 
 ```bash
-npm test
+npm run dev      # node --watch server.js
+npm run chroma   # start ChromaDB manually on the configured port
+npm test         # 131 Tier 1 tests
 ```
 
-The Tier 1 suite (79 tests) uses Node's built-in test runner. It requires no
-running Chroma, provider or MCP server: `tests/setup.js` points SQLite at a
-per-process temp file and fakes the Chroma heartbeat. `esmock` isolates service
-dependencies and `supertest` exercises the Express API. Run `npm test` before
-and after changes to auth, tool dispatch, DB schema, the chat pipeline or API
-validation.
-
-Coverage includes pure helpers, auth/session security, filesystem path
-containment, env-var allowlists, shell/executable tool gating, DB schema and
-CRUD, the SSE/chat-turn contract, web-search fallbacks, and the HTTP validation
-matrix.
-
 ---
 
-## Interface
+## Configuration
 
-The chat and settings views are one page. The **Settings** button at the bottom
-of the sidebar expands into four section tabs (Profiles, Providers, Web,
-Embeddings) instead of navigating away. Switching sections only swaps the main
-content area — no reload — and each section's module is loaded lazily on first
-use. The URL stays in sync for deep links and browser Back/Forward
-(`/?view=settings&tab=providers`); the old `/settings` URL redirects there.
-
----
-
-## Agent loop (all chats)
-
-There is no mode switch: every chat uses the same server-side loop. The model
-receives the goal, the conversation and its tools; if it emits tool calls they
-are executed and their results appended to the conversation, then the model is
-called again. It decides when it is done by answering without calling a tool.
-There is no upfront JSON plan or per-step state machine. A failed tool call is
-simply a result the model sees and can retry on its own. A dedicated "ask the
-user" tool pauses the run for a question with 2-4 options plus a free-form
-answer. A tool without an auto-execute grant pauses the run until you Allow or
-Deny it (arguments can be edited before allowing).
-
-* **Project chats** get the full tool set and a multi-step loop.
-* **Global chats** get only the web tools (`search`/`scrape`) and at most **one**
-  tool call; the next turn is the final answer. For example, "find X on the web"
-  results in one search/scrape call followed by an answer built from its output.
-
-The transcript looks the same as a normal chat: each tool call is introduced by
-a one-sentence intent ("Reading server.js to handle the new student fields")
-taken from the model's own reasoning, followed by the same tool-call blocks used
-throughout the app. The final answer streams token by token into its own
-message. There is no plan card, progress line, or agent-specific output panel.
-Project chats show the agent icon in messages; global chats show the assistant
-icon.
-
-Already-read files are kept as a full-text snapshot in the agent context, so a
-later turn (or a later run in the same chat) can edit them using exact strings
-without re-reading them. When the agent edits a file, the snapshot is updated
-for its next turn.
-
-Runs and their event logs live in SQLite (`agent_runs`, `agent_events`), so the
-run continues through a page reload — reopening the chat re-attaches to the
-stream and replays events from the last sequence the UI saw. Stopping a run
-cancels it.
-
-## Memory and RAG
-
-Every user message is embedded once. That vector drives retrieval and is stored
-on the message itself so future chats can find it.
-
-* **STM** — the current chat's last 24 messages are kept verbatim (tool
-  calls/results are never split). Older messages are compacted into a rolling
-  summary in the background.
-* **LTM-episodic** — each run retrieves relevant messages from *other* chats in
-  the same scope: project chats only see other chats of that project, global
-  chats only see other global chats. Scope is enforced again in SQLite after
-  Chroma returns candidates.
-* **LTM-semantic** — the agent can call the `agent__remember` tool to save a
-  durable fact in the active scope. Facts are embedded and ranked with a
-  recency decay.
-
-Retrieved memory is injected as a tail on the last user message, so the system
-prompt stays byte-stable for provider prefix caching. A one-time **Re-index**
-from Settings is needed after upgrading, to add project scope to existing
-Chroma message metadata.
-
----
-
-## Ports
-
-All service ports live in `config.json`:
+`config.json` holds non-secret settings:
 
 ```json
 {
-    "ports": {
-        "server": 3000,
-        "chroma": 3001,
-        "llama-server": 3002
-    }
+  "ports": { "server": 3000, "chroma": 3001, "llama-server": 3002 },
+  "auth_token_days": 7
 }
 ```
 
-## Project Status
+Secrets are **never stored in the database**. Settings pages save only the *names* of environment variables, resolved from `process.env` at call time:
 
-Active development.
+| Setting | Default env var | Used for |
+| --- | --- | --- |
+| Provider API key | e.g. `MISTRAL_API_KEY` | Chat completions, model listing, embeddings |
+| Tavily | `TAVILY_API_KEY` | Web search and page extraction |
+| Exa | `EXA_API_KEY` | Search fallback |
+| You.com | `YOU_API_KEY` | Search fallback |
+| MCP server auth / env | user-defined | Bearer tokens and per-server env allowlists |
 
-New features and modules are added incrementally while maintaining a lightweight core architecture.
+Runtime state lives in `data/` (`main.db`, `chroma-db/`, `server.log`), which is gitignored along with `node_modules/` and `cookies.txt`.
 
 ---
 
-## Caution
-Some MCP servers like apt-mcp, ssh-mcp, shell-mcp can do irreversible system damage, that is why each tool call needs approval, please be caucious and check params before running a tool.
+## What it does
 
-Tool execution is gated server-side: a tool only runs if the model emitted that
-exact call (name and arguments) in the active turn and the user approved it via
-the Allow button. The SSE `tool_calls` event carries a one-time approval token
-that the UI must echo back; direct `POST /api/conversations/:id/execute_tool`
-calls without a valid pending approval are refused with 403. Approval records are
-in-memory and expire after 15 minutes, so a page reload mid-turn requires the
-model to re-emit the call.
+### Chats and projects
 
-### Tool auto-execute permissions
+The sidebar has **Chats** and **Projects** tabs. A project is a name plus a directory path; its chats get the full tool set and a multi-step agent loop. A global chat (no project) gets only the web tools — `search` and `scrape` — and at most one tool call before the final answer. Projects also support custom instructions, a home-sandboxed directory picker, and browser-style chat tabs.
 
-Every tool has a dropdown — on the tool-call card and in the MCP drawer's tool
-list — that controls when it may run without the Allow click:
+Every chat is named from its first message. Naming runs in the background and falls back to a deterministic title derived from the text when no model is available.
 
-* **Ask every time** (default) — every call needs confirmation.
-* **Allow for this chat** — auto-run in the open conversation. If the chat has
-  not been created yet, the grant is stored under a temporary key and moved to
-  the real conversation on the first message.
-* **Allow for this project** — auto-run in every chat of the active project.
-* **Allow for all projects** — auto-run everywhere.
+### Agent loop
 
-Native tools return a typed envelope — `{ success, kind, data, text, meta }`.
-`data` drives one of eight UI renderers (code, status, list, key/value, grep
-matches, terminal, search, article); `text` is the compact channel replayed to
-the model instead of the full JSON. External MCP tools always fall back to
-plain, escaped text — they cannot request a renderer or inject markup. Existing
-tool messages without an envelope still render as text.
+There is no mode switch: every chat uses the same server-side loop. The model receives the goal, conversation and tools; emitted tool calls are executed and their results appended; the loop stops when the model answers without calling a tool. There is no plan JSON or step state machine, and a failed call is just a result the model can retry.
 
-Exactly one level is active per tool; picking a new one replaces the old. Grants
-persist in the `tool_permissions` SQLite table. Auto-executed calls are still
-shown in the chat as an "Auto-allowed" card, and the model turn continues on its
-own once they finish. Be especially careful with **Allow for all projects** on
-shell, filesystem, apt or SSH tools — it removes the confirmation for every
-future call.
+* A dedicated `agent__ask_user` tool pauses for a question with 2–4 options plus free-form input.
+* Files already read or edited are kept as a full-text snapshot, so later turns can make exact-string edits without re-reading them.
+* Runs are durable in SQLite (`agent_runs`, `agent_events`). A page reload re-attaches to the SSE stream and replays events from the last sequence seen; runs are resumed after a server restart and can be stopped.
+* Tool calls are introduced in the transcript by a one-sentence intent derived from the model's own preamble.
+
+### Tools and MCP
+
+Native tools run in-process: filesystem (`read_file`, `edit_file`, `write_file`, `glob`, `grep`, …), web (`search`, `scrape`) and shell (`run`). Filesystem and shell tools are scoped to the active project's path — symlink escapes and paths above the root are refused.
+
+External MCP servers run as stdio children or over URL (SSE with StreamableHTTP fallback). Built-in extended servers cover sysinfo, coder, SSH, network and apt; custom servers can be added from the MCP drawer. Each server receives only an allow-listed set of environment variables.
+
+Tool descriptions are embedded and ranked per turn, so only the few most relevant tools are sent to the model. The selected set is sticky per conversation to keep the serialized tool block byte-stable for provider prefix caching. Native tools return a typed envelope (`success`, `kind`, `data`, `text`, `meta`) that drives one of eight UI renderers; external MCP results are always plain escaped text.
+
+### Tool approval and permissions
+
+Dangerous tools are gated. A tool runs only if the model emitted that exact call (name and arguments) and the user approved it; a one-time token in the SSE event must be echoed back, and approvals expire after 15 minutes. For tools you trust, the per-tool dropdown sets auto-execution to **ask every time**, **this chat**, **this project** or **all projects**; grants persist in SQLite. Be careful with **all projects** on shell, filesystem, apt or SSH tools.
+
+### Memory and retrieval
+
+Every user message is embedded once. That vector drives scoped retrieval and is stored on the message.
+
+* **STM** — the last 24 messages are kept verbatim; older ones are compacted into a rolling summary in the background.
+* **LTM-episodic** — relevant messages from other chats in the same scope (project chats see only their project; global chats see only global chats).
+* **LTM-semantic** — the `agent__remember` tool saves durable facts, ranked by similarity with recency decay.
+
+Retrieved context is appended as a tail on the last user message, keeping the system prompt byte-stable for provider caching. Changing the embedding model requires a one-time **Re-index**, available from Settings.
+
+### Providers, models and performance
+
+Any OpenAI-compatible endpoint works — cloud, local or self-hosted. Models are discovered via `/v1/models`; the Models picker supports an ordered fallback list, per-model req/min limits and manual context lengths. A provider 429 puts that model in a short cooldown and the next candidate is used.
+
+Requests pass through a configurable global rate limit and reuse pooled keep-alive HTTP connections. Embeddings can be external (an OpenAI-compatible provider) or self-hosted via llama-server with `nomic-embed-text-v1.5`; the local server is started automatically on boot and before tool indexing.
+
+### Usage dashboard
+
+The **Usage** tab has a master switch plus seven independent collectors: uptime, LLM tokens, embedding tokens, activity, tool calls, storage and app status. Cards show time-bucketed series, breakdowns and totals, with all-time/daily/weekly/monthly/custom ranges and provider, model, server and tool filters. Recording is best-effort and never breaks a chat turn; toggles stop new data without deleting history, retention is configurable, and clearing requires confirmation. No prompts, message text, URLs or file paths are logged.
+
+### Interface and search
+
+Chat and settings share one page. The sidebar's bottom row opens tabbed settings panels (Profiles, Providers, Web, Embeddings, Usage); each panel loads lazily, the URL stays in sync for deep links (`/?view=settings&tab=providers`), and `/settings` redirects there. There is also a theme toggle, message search (keyword + semantic, with snippets), profiles (reusable system prompts) and a live token display in the chat header.
+
+---
+
+## Architecture
+
+```
+server.js                 Express app, auth, startup sequence
+src/ai/                   Provider streaming, embeddings, llama-server, HTTP agent
+src/services/             Chat/agent loop, tools, memory/RAG, usage, embeddings
+src/mcp/                  Client registry, transports, env allowlists, server lifecycle
+src/tools/                Native fs/web/shell tools and typed result envelopes
+src/db/                   SQLite schema/repos + Chroma collection management
+src/routes/               REST + SSE endpoints under /api
+public/                   Single-page UI (chat) and settings modules
+tests/                    Tier 1 suite (node:test + esmock + supertest)
+```
+
+The server binds its port immediately so the UI opens at once; Chroma, usage collection, embeddings and MCP initialization follow.
+
+---
+
+## Development
+
+`npm test` runs the Tier 1 suite with Node's built-in test runner. It uses a per-process temporary SQLite file and a fake Chroma heartbeat, so no running Chroma, provider or MCP server is needed. Run it before and after changes to auth, tool dispatch, DB schema, the chat pipeline or API validation.
+
+---
+
+## Security notes
+
+* API keys stay in environment variables — the database holds only their names.
+* Access is protected by a per-boot bootstrap token and a long-lived httpOnly session cookie.
+* Filesystem/shell tools are confined to the project directory; MCP servers get a minimal environment.
+* Shell, filesystem, apt and SSH tools can cause irreversible damage. Keep them on "ask every time" unless you understand the grant you are making.
 
 ---
 
 ## License
 
 MIT
-
