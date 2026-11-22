@@ -2,10 +2,6 @@
 
 Reverse-chronological: the newest work is at the top, the earliest work at the bottom.
 
-This log is reconstructed from the current codebase and the milestones remembered by the
-author — there was no git history or work log before it was written. Each entry has a
-commit-message-style title followed by a short description of what changed and why.
-
 ---
 
 ## 58. Restore chat title generation in the agent loop
