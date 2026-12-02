@@ -9,7 +9,7 @@
 // can re-attach) and the approval gate at the point of tool execution.
 
 import path from "node:path";
-import { streamChat } from "../ai/chat.js";
+import { buildCandidates, streamChat } from "../ai/chat.js";
 import { embedText } from "../ai/embeddings.js";
 import { getConversation } from "../db/conversations.repo.js";
 import { getMessages, saveMessage, storeMessageEmbedding } from "../db/messages.repo.js";
@@ -21,7 +21,8 @@ import {
     getRun,
     updateRun
 } from "../db/agent-runs.repo.js";
-import { getToolsCached } from "./tool-cache.service.js";
+import { compactMessages, estimateTokens, tokenBudget } from "./compaction.service.js";
+import { rankStickyTools } from "./tool-cache.service.js";
 import { getWebSearchTools } from "./websearch.service.js";
 import { runToolCall } from "./tool.service.js";
 import { contextForConversation, getAutoAllowedToolNames } from "./tool-permission.service.js";
@@ -31,15 +32,13 @@ import { DEFAULT_TITLE, maybeGenerateTitle } from "./title.service.js";
 import {
     buildMemoryContext,
     injectMemoryTail,
-    rememberFact,
-    trimHistory
+    rememberFact
 } from "./memory.service.js";
 import { log } from "../logger.js";
 
-// Hard safety limits. They are not the driver of the loop — the model decides
-// when it is done by not calling a tool — they only bound a runaway model.
-const MAX_TOOL_TURNS = 12;
-const MAX_TOOL_CALLS = 24;
+// A run is bounded by the model finishing, the context window (compaction)
+// and three consecutive failed tool calls — not by an arbitrary turn count.
+const FAILURE_BREAKER_LIMIT = 3;
 const ASK_USER_TOOL = "agent__ask_user";
 const REMEMBER_TOOL = "agent__remember";
 
@@ -77,6 +76,22 @@ const askUserDefinition = {
 // has a status row.
 const controllers = new Map();
 
+// Loop state that must survive a pause/resume (approval or ask_user): the
+// failure count, the compaction digest and the last reported prompt size.
+// Cleared when the run reaches a terminal status.
+const runState = new Map();
+function stateFor(runId) {
+    let state = runState.get(runId);
+    if (!state) {
+        state = { failures: 0, digest: "", lastPromptTokens: 0, lastError: "" };
+        runState.set(runId, state);
+    }
+    return state;
+}
+function resetRunState(runId) {
+    runState.delete(runId);
+}
+
 export function hasActiveRun(runId) {
     return controllers.has(runId);
 }
@@ -87,7 +102,7 @@ export function cancelRun(runId) {
 }
 
 function emit(runId, type, payload = {}) {
-    if (["approval_required", "step_waiting", "done", "error", "stopped"].includes(type)) {
+    if (["approval_required", "step_waiting", "circuit_breaker", "done", "error", "stopped"].includes(type)) {
         log.info("agent", `run ${runId}: ${type}${payload.tool ? ` (${payload.tool})` : ""}`);
     }
     return appendEvent(runId, type, payload);
@@ -359,18 +374,32 @@ async function executeOne({ runId, run, call, turn, signal, denied = false, inte
         success: result?.success !== false
     });
     await emit(runId, "step", { stepIndex: turn, status: "done" });
-    return { ok: true, result };
+    return { ok: true, result, denied };
 }
 
 /**
  * Execute a batch of tool calls in order, pausing on the first one that needs
  * a decision. `forceIndices` are calls the user has just approved/denied.
+ * Consecutive failures are counted in `state` (when given) so they survive a
+ * pause and trip an error after FAILURE_BREAKER_LIMIT of them.
  */
-async function continueBatch({ runId, run, toolCalls, startIndex = 0, signal = null, forceIndices = new Set(), intent = null, snapshot = null, projectPath = null }) {
+async function continueBatch({ runId, run, toolCalls, startIndex = 0, signal = null, forceIndices = new Set(), intent = null, snapshot = null, projectPath = null, state = null }) {
     const autoAllowed = await getAutoAllowedToolNames(await contextForConversation(run.conversation_id));
+    const breaker = state || { failures: 0, lastError: "" };
+    const noteResult = (success, detail) => {
+        if (success === false) {
+            breaker.failures += 1;
+            breaker.lastError = String(detail || "").replace(/\s+/g, " ").slice(0, 200);
+            return breaker.failures >= FAILURE_BREAKER_LIMIT;
+        }
+        breaker.failures = 0;
+        breaker.lastError = "";
+        return false;
+    };
+    const tripped = () => ({ tripped: true, failures: breaker.failures, lastError: breaker.lastError });
 
     for (let i = startIndex; i < toolCalls.length; i++) {
-        if (signal?.aborted) return { paused: true };
+        if (signal?.aborted) return { paused: true, failures: breaker.failures };
         const call = toolCalls[i];
         const name = call.function?.name || "";
         const args = parseArgs(call.function?.arguments);
@@ -387,6 +416,7 @@ async function continueBatch({ runId, run, toolCalls, startIndex = 0, signal = n
                 result: { success: !!saved, text: saved ? "Fact saved" : "Could not save fact" },
                 success: !!saved
             });
+            if (noteResult(!!saved, "Could not save fact")) return tripped();
             continue;
         }
 
@@ -409,7 +439,7 @@ async function continueBatch({ runId, run, toolCalls, startIndex = 0, signal = n
                 options: Array.isArray(args.options) ? args.options : [],
                 customInput: true
             });
-            return { paused: true };
+            return { paused: true, failures: breaker.failures };
         }
 
         if (!autoAllowed.has(name) && !forceIndices.has(i)) {
@@ -422,13 +452,16 @@ async function continueBatch({ runId, run, toolCalls, startIndex = 0, signal = n
                 tool: name,
                 args
             });
-            return { paused: true };
+            return { paused: true, failures: breaker.failures };
         }
 
         const outcome = await executeOne({ runId, run, call, turn: i, signal, intent, snapshot, projectPath });
-        if (outcome.paused) return { paused: true };
+        if (outcome.paused) return { paused: true, failures: breaker.failures };
+        // A user's denial is a decision, not a model failure: don't count it.
+        if (!outcome.denied && noteResult(outcome.result?.success,
+            outcome.result?.text || outcome.result?.content)) return tripped();
     }
-    return { ok: true };
+    return { ok: true, failures: breaker.failures };
 }
 
 // ── run driver ───────────────────────────────────────────────────────────────
@@ -438,19 +471,52 @@ const stillRunning = async (runId, signal) => {
     return !!current && current.status === "running" && !signal?.aborted;
 };
 
+/** Persist and stream a final answer, then close the run. */
+async function finishWithAnswer(runId, run, text, usage = null, signal = null) {
+    if (!await stillRunning(runId, signal)) return false;
+    const answerId = await saveMessage(run.conversation_id, "assistant", text,
+        usage?.prompt_tokens ?? 0, usage?.completion_tokens ?? 0);
+    if (answerId) {
+        // Make the final answer retrievable by future chats, off the critical
+        // path of the current response.
+        void (async () => {
+            const vector = await embedText(text);
+            await storeMessageEmbedding(answerId, run.conversation_id, "assistant", text, vector);
+        })().catch(err => log.warn("memory", `could not embed answer ${answerId}: ${err.message}`));
+    }
+    await emit(runId, "done", {});
+    await setStatus(runId, "done", { pending: null });
+    resetRunState(runId);
+    return true;
+}
+
+/** Stop after three consecutive tool failures, explaining why in the chat. */
+async function tripBreaker(runId, run, state, usage = null) {
+    const detail = state.lastError ? `: ${state.lastError}` : "";
+    const text = `I stopped after ${FAILURE_BREAKER_LIMIT} consecutive failed tool calls${detail}. ` +
+        "Try a different approach or an explicit instruction.";
+    state.failures = 0;
+    state.lastError = "";
+    await emit(runId, "circuit_breaker", { failures: FAILURE_BREAKER_LIMIT });
+    await emit(runId, "delta", { content: text }).catch(() => { });
+    await finishWithAnswer(runId, run, text, usage);
+}
+
 async function runLoop(runId, signal, { usage: priorUsage = null } = {}) {
     const run = await getRun(runId);
     if (!run || run.status !== "running") return;
     const conv = await getConversation(run.conversation_id);
     if (!conv) throw new Error("Conversation not found");
 
-    // Project chats get the full tool set and a multi-step loop. Global chats
+    // Project chats get the ranked tool set and a multi-step loop. Global chats
     // get only the web tools and a single tool call before the final answer.
     const isGlobal = !conv.project_id;
-    const [project, profile, tools] = await Promise.all([
+    // Project tools are picked per turn by rankStickyTools (which builds the
+    // cache on first use); global chats keep their fixed set of web tools.
+    const [project, profile, webTools] = await Promise.all([
         isGlobal ? Promise.resolve(null) : getProject(conv.project_id),
         conv.profile_id ? getProfile(conv.profile_id) : Promise.resolve(null),
-        isGlobal ? getWebSearchTools() : getToolsCached()
+        isGlobal ? getWebSearchTools() : Promise.resolve(null)
     ]);
     const history = await getMessages(run.conversation_id);
     const goal = run.goal || history.filter(m => m.role === "user").at(-1)?.content || "";
@@ -493,36 +559,79 @@ async function runLoop(runId, signal, { usage: priorUsage = null } = {}) {
               "Use exact strings from it when editing and do NOT call read_file for those paths unless you have a " +
               "specific reason to believe they changed outside this chat."));
 
+    // The selected model may report a context window; when it doesn't, a
+    // conservative default keeps compaction working. The budget always holds
+    // back a reserved output buffer so the model can still answer.
+    let contextLength = null;
+    try {
+        const candidates = await buildCandidates(run.model);
+        contextLength = candidates[0]?.contextLength ?? null;
+    } catch (err) {
+        log.warn("agent", `could not resolve context length: ${err.message}`);
+    }
+    const budget = tokenBudget(contextLength);
+    const state = stateFor(runId);
+
     let usage = priorUsage;
-    let turn = 0;
     let totalCalls = 0;
 
     while (!signal?.aborted) {
-        turn++;
         if (!await stillRunning(runId, signal)) return;
 
         const currentHistory = await getMessages(run.conversation_id);
-        const canUseTools = isGlobal
-            ? totalCalls === 0
-            : turn < MAX_TOOL_TURNS && totalCalls < MAX_TOOL_CALLS;
-        const availableTools = canUseTools
-            ? (isGlobal
-                ? [...tools, rememberDefinition]
-                : [...tools, askUserDefinition, rememberDefinition])
-            : null;
+        // Project runs have no turn/call cap: context pressure and the failure
+        // breaker are the limits. Global chats keep their one-call rule.
+        const canUseTools = isGlobal ? totalCalls === 0 : true;
+        // Rank the project tools for this turn against the query embedding.
+        // rankStickyTools unions in the conversation's sticky set and the tools
+        // already called in this chat, so only genuinely new tools are added
+        // and the serialized tool block stays byte-stable for prefix caching.
+        let availableTools = null;
+        if (canUseTools) {
+            const ranked = isGlobal
+                ? webTools
+                : await rankStickyTools(queryEmbedding, conv.id, currentHistory);
+            availableTools = isGlobal
+                ? [...ranked, rememberDefinition]
+                : [...ranked, askUserDefinition, rememberDefinition];
+        }
         // Stream every delta to the UI as it arrives. On tool turns the draft
         // is cleared again and replaced by the intent line + tool block.
         let buffered = "";
         let streamed = false;
 
-        const providerMessages = injectMemoryTail(
-            messagesForGoal(trimHistory(currentHistory), goal),
-            memoryTail
-        );
+        // Fit the transcript into what's left of the budget after the system
+        // prompt and tool definitions. The digest and goal are re-injected so
+        // compaction never loses the task. A provider-reported prompt that
+        // already exceeded the budget forces one block out once, even when
+        // our local estimate says it fits.
+        const fullMessages = messagesForGoal(currentHistory, goal);
+        const systemPrompt = await systemFor(currentHistory);
+        const fixedCost = estimateTokens([{ role: "system", content: systemPrompt }]) +
+            Math.ceil(JSON.stringify(availableTools || []).length / 4);
+        const promptBudget = Math.max(512, budget - fixedCost);
+        const force = state.lastPromptTokens > budget;
+        const compacted = compactMessages(fullMessages, promptBudget, {
+            goal,
+            digest: state.digest,
+            force
+        });
+        state.digest = compacted.digest;
+        if (force && compacted.compacted) state.lastPromptTokens = 0;
+        if (compacted.compacted) {
+            log.detail("agent", `run ${runId}: compacted context ` +
+                `(${estimateTokens(fullMessages)} -> ${estimateTokens(compacted.messages)} est. tokens, budget ${promptBudget})`);
+            await emit(runId, "compacted", {
+                before: estimateTokens(fullMessages),
+                after: estimateTokens(compacted.messages),
+                budget: promptBudget
+            }).catch(() => { });
+        }
+        const providerMessages = injectMemoryTail(compacted.messages, memoryTail);
         const modelResult = await collectModel({
             messages: providerMessages,
             model: run.model,
-            systemPrompt: await systemFor(currentHistory),
+            systemPrompt,
             tools: availableTools,
             signal,
             onDelta: (content) => {
@@ -533,6 +642,7 @@ async function runLoop(runId, signal, { usage: priorUsage = null } = {}) {
         });
         if (modelResult.usage) {
             const u = modelResult.usage;
+            state.lastPromptTokens = Number(u.prompt_tokens) || 0;
             usage = usage
                 ? {
                     prompt_tokens: (usage.prompt_tokens || 0) + (u.prompt_tokens || 0),
@@ -560,20 +670,8 @@ async function runLoop(runId, signal, { usage: priorUsage = null } = {}) {
                 const fallback = cleanAnswer(modelResult.text) || fallbackSummary(currentHistory);
                 if (fallback) await emit(runId, "delta", { content: fallback });
             }
-            if (!await stillRunning(runId, signal)) return;
             const finalText = answer || fallbackSummary(currentHistory);
-            const answerId = await saveMessage(run.conversation_id, "assistant", finalText,
-                usage?.prompt_tokens ?? 0, usage?.completion_tokens ?? 0);
-            // Make the final answer retrievable by future chats, off the
-            // critical path of the current response.
-            if (answerId) {
-                void (async () => {
-                    const vector = await embedText(finalText);
-                    await storeMessageEmbedding(answerId, run.conversation_id, "assistant", finalText, vector);
-                })().catch(err => log.warn("memory", `could not embed answer ${answerId}: ${err.message}`));
-            }
-            await emit(runId, "done", {});
-            await setStatus(runId, "done", { pending: null });
+            await finishWithAnswer(runId, run, finalText, usage, signal);
             return;
         }
 
@@ -596,9 +694,13 @@ async function runLoop(runId, signal, { usage: priorUsage = null } = {}) {
         totalCalls += toolCalls.length;
         const outcome = await continueBatch({
             runId, run, toolCalls, signal,
-            intent, snapshot, projectPath
+            intent, snapshot, projectPath, state
         });
         if (outcome.paused) return;
+        if (outcome.tripped) {
+            await tripBreaker(runId, run, state, usage);
+            return;
+        }
     }
 }
 
@@ -630,6 +732,7 @@ export function startRun(runId, { signal = null } = {}) {
                 log.error("agent", `run ${runId} failed: ${err.message}`);
                 await emit(runId, "error", { message: err.message }).catch(() => { });
                 await setStatus(runId, "error", { error: err.message }).catch(() => { });
+                resetRunState(runId);
             }
         } finally {
             if (controller) controllers.delete(runId);
@@ -666,14 +769,20 @@ export async function approveRun(runId, { allow = true, args = null } = {}) {
         };
     }
 
+    const state = stateFor(runId);
     const outcome = await continueBatch({
         runId, run, toolCalls: calls,
         startIndex: allow ? pending.index : pending.index + 1,
         signal: null,
         forceIndices: allow ? new Set([pending.index]) : new Set(),
-        intent: pending.intent || null
+        intent: pending.intent || null,
+        state
     });
     if (outcome.paused) return { ok: true, paused: true };
+    if (outcome.tripped) {
+        await tripBreaker(runId, run, state);
+        return { ok: true, stopped: true };
+    }
     startRun(runId);
     return { ok: true };
 }
@@ -696,11 +805,16 @@ export async function answerRun(runId, answer) {
         success: true
     });
 
+    const state = stateFor(runId);
     const outcome = await continueBatch({
         runId, run, toolCalls: pending.toolCalls || [],
-        startIndex: pending.index + 1, signal: null
+        startIndex: pending.index + 1, signal: null, state
     });
     if (outcome.paused) return { ok: true, paused: true };
+    if (outcome.tripped) {
+        await tripBreaker(runId, run, state);
+        return { ok: true, stopped: true };
+    }
     startRun(runId);
     return { ok: true };
 }
@@ -713,5 +827,6 @@ export async function stopRun(runId) {
     cancelRun(runId);
     await emit(runId, "stopped", {});
     await setStatus(runId, "stopped", { pending: null });
+    resetRunState(runId);
     return { ok: true };
 }

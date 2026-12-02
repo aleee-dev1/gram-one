@@ -195,6 +195,11 @@ export function attachAgentStream(runId, after = 0) {
         step: () => { },
         step_failed: () => { },
         step_retry: () => { },
+        // Mid-run context compaction is invisible in the chat; the digest is
+        // carried in the prompt, not shown as a message.
+        compacted: () => { },
+        // The failure breaker streams its explanation as a normal delta.
+        circuit_breaker: () => { },
         step_result: (ev) => {
             const text = stepText(ev.stepIndex, ev);
             if (ev.kind === "ask_user") {

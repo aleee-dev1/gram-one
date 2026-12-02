@@ -4,10 +4,6 @@ Reverse-chronological: the newest work is at the top, the earliest work at the b
 
 ---
 
-## 58. Restore chat title generation in the agent loop
-
-The single-step chat turn used to name each chat from its first message; that call was lost when every chat moved to the agent loop, leaving all chats as "New Conversation". Added a background title service that names a chat once from its first message via the model (with a deterministic text fallback when no provider is available), persists it through `updateConversationTitle`, and streams a `title` event so the header, sidebar list and project tabs update live.
-
 ## 57. Add a fine-grained usage dashboard
 
 Added a dedicated Usage section with a master switch plus seven independently toggleable collectors: uptime, LLM tokens, embedding tokens, activity, tool calls, storage and app status. Each card shows time-bucketed series, breakdowns and totals backed by new `usage_tokens`, `usage_tool_calls`, `usage_samples` and `uptime_sessions` tables.

@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 
 import { collectionNameForDims, cosine } from "../src/db/index.js";
 import { stableStringify, l2normalize } from "../src/services/tool-cache.service.js";
+import {
+    compactMessages,
+    estimateTokens,
+    tokenBudget,
+    DEFAULT_CONTEXT_TOKENS,
+    RESERVE_OUTPUT_TOKENS
+} from "../src/services/compaction.service.js";
 import { normalizeBaseUrl, pickContextLength } from "../src/services/provider.service.js";
 import { shouldRag } from "../src/services/rag.service.js";
 import { TurnTimer } from "../src/services/timing.js";
@@ -48,6 +55,66 @@ test("l2normalize: unit length, zero vector, Float32Array output", () => {
     assert.ok(Math.abs(l2normalize([0, 0])[0]) < 1e-12);
     const len = Math.hypot(...l2normalize([1, 2, 3]));
     assert.ok(Math.abs(len - 1) < 1e-6);
+});
+
+// ── compaction.service.js ─────────────────────────────────────────────────────
+
+test("tokenBudget: reserves output space and caps the reserve on small windows", () => {
+    assert.equal(tokenBudget(null), DEFAULT_CONTEXT_TOKENS - RESERVE_OUTPUT_TOKENS);
+    assert.equal(tokenBudget(32768), 32768 - RESERVE_OUTPUT_TOKENS);
+    assert.equal(tokenBudget(4096), 4096 - 1024);
+});
+
+test("estimateTokens: char-based estimate with per-message overhead", () => {
+    assert.equal(estimateTokens([{ role: "user", content: "abcd" }]), 5);
+    assert.equal(estimateTokens([]), 0);
+});
+
+test("compactMessages: drops the oldest blocks and re-injects goal and digest", () => {
+    const messages = [
+        { role: "user", content: "A".repeat(4000) },
+        { role: "assistant", content: "B".repeat(4000) },
+        {
+            role: "assistant", content: "",
+            tool_calls: [{ id: "1", function: { name: "native__read_file", arguments: "{}" } }]
+        },
+        {
+            role: "tool", content: JSON.stringify({ text: "C".repeat(4000) }),
+            tool_call_id: "1", tool_name: "native__read_file"
+        },
+        { role: "user", content: "latest" }
+    ];
+    const result = compactMessages(messages, 1100, { goal: "original request" });
+    assert.equal(result.compacted, true);
+    assert.match(result.messages[0].content, /<compaction_notice>/);
+    assert.match(result.messages[0].content, /<original_request>[\s\S]*original request/);
+    assert.match(result.digest, /user: AAA/);
+    assert.match(result.digest, /assistant: BBB/);
+    assert.ok(result.messages.some(m => m.role === "tool" && m.tool_call_id === "1"),
+        "the tool result and its call stay together");
+    assert.ok(result.messages.some(m => m.role === "user" && m.content === "latest"),
+        "the newest message survives");
+});
+
+test("compactMessages: force drops a block even when the estimate fits", () => {
+    const messages = [
+        { role: "assistant", content: "old turn" },
+        { role: "user", content: "new turn" }
+    ];
+    const result = compactMessages(messages, 5000, { goal: "goal", force: true });
+    assert.equal(result.compacted, true);
+    assert.deepEqual(result.messages.map(m => m.role), ["user", "user"]);
+    assert.ok(!result.messages.slice(1).some(m => /old turn/.test(m.content || "")),
+        "the dropped block is replaced by the digest, not replayed verbatim");
+    assert.match(result.messages[0].content, /<original_request>[\s\S]*goal/);
+});
+
+test("compactMessages: a no-op keeps messages and digest untouched", () => {
+    const messages = [{ role: "user", content: "hello" }];
+    const result = compactMessages(messages, 5000, { digest: "earlier" });
+    assert.equal(result.compacted, false);
+    assert.equal(result.messages, messages);
+    assert.equal(result.digest, "earlier");
 });
 
 // ── provider.service.js ───────────────────────────────────────────────────────

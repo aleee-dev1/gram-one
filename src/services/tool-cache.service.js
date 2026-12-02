@@ -209,7 +209,9 @@ function collectCalledToolNames(priorMessages) {
  * @returns {Promise<Array>} API tool objects sorted by name
  */
 export async function rankStickyTools(queryEmbedding, convId, priorMessages) {
-    const all = listEnabledTools();
+    // getToolsCached builds the cache on first use, so ranking is safe to call
+    // as the sole entry point for a turn's tools (no separate warm-up needed).
+    const all = await getToolsCached();
     const byName = new Map(all.map(t => [t.function.name, t]));
     const exists = name => byName.has(name);
 

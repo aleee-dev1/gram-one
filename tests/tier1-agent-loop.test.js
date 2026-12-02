@@ -24,9 +24,10 @@ async function loadAgent({
     script = null,
     toolResults = [{ success: true, content: "ok", text: "ok" }],
     history = [],
-    projectId = 2
+    projectId = 2,
+    rankedTools = [{ type: "function", function: { name: TOOL, description: "read", parameters: {} } }]
 } = {}) {
-    const calls = { streamChat: [], runToolCall: [], saveMessage: [] };
+    const calls = { streamChat: [], runToolCall: [], saveMessage: [], rankStickyTools: [] };
     const runs = new Map();
     const events = [];
 
@@ -82,7 +83,11 @@ async function loadAgent({
         "../src/db/projects.repo.js": { getProject: async () => ({ path: "/proj", instructions: "" }) },
         "../src/db/agent-runs.repo.js": repo,
         "../src/services/tool-cache.service.js": {
-            getToolsCached: async () => [{ type: "function", function: { name: TOOL, description: "read", parameters: {} } }]
+            getToolsCached: async () => rankedTools,
+            rankStickyTools: async (...args) => {
+                calls.rankStickyTools.push(args);
+                return rankedTools;
+            }
         },
         "../src/services/tool.service.js": {
             runToolCall: async (args) => {
@@ -215,6 +220,94 @@ test("agent loop: the final answer is streamed token by token", async () => {
     assert.ok(agent.calls.saveMessage.some(m => m[1] === "assistant" && m[2] === "Hello world"));
 });
 
+test("agent loop: project tools come from rankStickyTools on every tool turn", async () => {
+    const RANKED = "native__grep";
+    const agent = await loadAgent({
+        autoAllowed: [RANKED],
+        rankedTools: [{ type: "function", function: { name: RANKED, description: "grep", parameters: {} } }],
+        script: (n) => n === 1
+            ? toolCallChunks(RANKED, { pattern: "x" })
+            : ANSWER_CHUNKS
+    });
+    agent.startRun(1);
+    const done = await waitFor(agent.runs, "done");
+    assert.equal(done.status, "done");
+    assert.equal(agent.calls.rankStickyTools.length, 2, "one ranking per tool-eligible turn");
+    for (const [embedding, convId, priorMessages] of agent.calls.rankStickyTools) {
+        assert.equal(convId, 1, "conversation id passed for the sticky set");
+        assert.deepEqual(priorMessages, [], "history read this turn is passed in");
+        assert.ok(embedding === null || Array.isArray(embedding), "query embedding passed in");
+    }
+    const names = agent.calls.streamChat[0].tools.map(t => t.function.name);
+    assert.deepEqual(names, [RANKED, ASK_USER, "agent__remember"]);
+});
+
+test("agent loop: project runs keep using tools past the old turn and call caps", async () => {
+    const agent = await loadAgent({
+        script: (n) => n <= 13
+            ? toolCallChunks(TOOL, { path: `f${n}.txt` }, `tc-${n}`)
+            : ANSWER_CHUNKS
+    });
+    agent.startRun(1);
+    const done = await waitFor(agent.runs, "done", 600);
+    assert.equal(done.status, "done");
+    assert.equal(agent.calls.runToolCall.length, 13);
+    assert.equal(agent.calls.streamChat.length, 14);
+});
+
+test("agent loop: three consecutive tool failures trip the breaker", async () => {
+    const agent = await loadAgent({
+        toolResults: [{ success: false, content: "boom" }],
+        script: () => toolCallChunks(TOOL, { path: "a.txt" })
+    });
+    agent.startRun(1);
+    const done = await waitFor(agent.runs, "done");
+    assert.equal(done.status, "done");
+    assert.equal(agent.calls.runToolCall.length, 3, "no calls after the breaker trips");
+    assert.equal(agent.calls.streamChat.length, 3, "no further model turns");
+    assert.ok(agent.events.some(e => e.type === "circuit_breaker"));
+    assert.ok(agent.calls.saveMessage.some(m =>
+        m[1] === "assistant" && /3 consecutive failed tool calls/.test(m[2])),
+        "the reason is recorded as the final answer");
+});
+
+test("agent loop: user denials do not count as breaker failures", async () => {
+    const agent = await loadAgent({
+        autoAllowed: [],
+        script: (n) => n <= 3
+            ? toolCallChunks(TOOL, { path: "a.txt" }, `tc-${n}`)
+            : ANSWER_CHUNKS
+    });
+    agent.startRun(1);
+    for (let i = 0; i < 3; i++) {
+        const paused = await waitFor(agent.runs, "awaiting_approval");
+        assert.equal(paused.pending.reason, "approval");
+        await agent.approveRun(1, { allow: false });
+    }
+    const done = await waitFor(agent.runs, "done");
+    assert.equal(done.status, "done");
+    assert.equal(agent.calls.runToolCall.length, 3);
+    assert.ok(!agent.events.some(e => e.type === "circuit_breaker"));
+});
+
+test("agent loop: a full context is compacted with the goal re-injected", async () => {
+    const history = [
+        { role: "user", content: "do it" },
+        ...Array.from({ length: 20 }, (_, i) => ({
+            role: "assistant", content: `older turn ${i} ` + "x".repeat(9000)
+        }))
+    ];
+    const agent = await loadAgent({ history });
+    agent.startRun(1);
+    const done = await waitFor(agent.runs, "done");
+    assert.equal(done.status, "done");
+    assert.ok(agent.events.some(e => e.type === "compacted"), "compaction is observable");
+    const first = agent.calls.streamChat[0].messages;
+    assert.ok(first.some(m => m.role === "user" && /<compaction_notice>/.test(m.content || "")));
+    assert.ok(first.some(m => m.role === "user" &&
+        /<original_request>[\s\S]*do it/.test(m.content || "")), "the goal survives compaction");
+});
+
 test("agent loop: a global chat makes one web tool call then answers", async () => {
     const WEB = "web__search";
     const agent = await loadAgent({
@@ -231,6 +324,7 @@ test("agent loop: a global chat makes one web tool call then answers", async () 
     const names = agent.calls.streamChat[0].tools.map(t => t.function.name);
     assert.deepEqual(names, [WEB, "agent__remember"], "global chat gets web tools plus memory");
     assert.equal(agent.calls.streamChat[1].tools, null, "the answer turn has no tools");
+    assert.equal(agent.calls.rankStickyTools.length, 0, "global chats do not rank project tools");
 });
 
 test("agent loop: stop emits stopped and no done", async () => {

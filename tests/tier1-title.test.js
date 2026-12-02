@@ -112,7 +112,10 @@ test("agent loop: emits a title event for a newly named chat", async () => {
             getEventsAfter: async () => [],
             createRun: async () => 1
         },
-        "../src/services/tool-cache.service.js": { getToolsCached: async () => [] },
+        "../src/services/tool-cache.service.js": {
+            getToolsCached: async () => [],
+            rankStickyTools: async () => []
+        },
         "../src/services/websearch.service.js": { getWebSearchTools: async () => [] },
         "../src/services/tool.service.js": { runToolCall: async () => ({ success: true }) },
         "../src/services/tool-permission.service.js": {
